@@ -17,19 +17,22 @@ public sealed class ClipboardHistoryRepository
 
     private readonly string _connectionString;
 
-    public ClipboardHistoryRepository()
+    public ClipboardHistoryRepository(string databasePath, bool pooling = true)
     {
-        string localAppDataPath = Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData);
-        string windowWiseFolderPath = Path.Combine(localAppDataPath, "WindowWise");
-
-        Directory.CreateDirectory(windowWiseFolderPath);
-
-        string databasePath = Path.Combine(windowWiseFolderPath, "windowwise.db");
-        _connectionString = $"Data Source={databasePath}";
+        string fullPath = Path.GetFullPath(databasePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = fullPath,
+            Pooling = pooling
+        }.ToString();
 
         InitializeDatabase();
     }
+
+    public ClipboardHistoryRepository() :this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindowWise", "windowwise.db"))
+    {
+    }  
 
     public IReadOnlyList<ClipboardInfo> LoadRecentItems()
     {

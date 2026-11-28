@@ -73,9 +73,7 @@ public partial class MainWindow : Window
         var defaultStyle = (Style)FindResource("NavigationButtonStyle");
         var activeStyle = (Style)FindResource("PrimaryNavigationButtonStyle");
 
-        foreach (var button in new[]
-                 {OverviewButton, SmartClipboardButton, AudioManagerButton, FileSharingButton, WindowLayoutsButton
-                 })
+        foreach (var button in new[] { OverviewButton, SmartClipboardButton, AudioManagerButton, FileSharingButton })
         {
             button.Style = defaultStyle;
         }
@@ -84,8 +82,7 @@ public partial class MainWindow : Window
         UiText.SetText(PageTitleText, activeButton == OverviewButton ? "Overview"
             : activeButton == SmartClipboardButton ? "Smart Clipboard"
             : activeButton == AudioManagerButton ? "Audio Manager"
-            : activeButton == FileSharingButton ? "WindowWise Drop"
-            : "Window Layouts");
+            : "WindowWise Drop");
     }
     public void ShowAudioManager()
     {
@@ -172,7 +169,6 @@ public partial class MainWindow : Window
         ShowAudioManager();
     }
 
-    // Navigate to WindowLayoutsView
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
     {
         _clipboardMonitorService.Start(this);
