@@ -7,7 +7,7 @@ using System.Linq;
 using WindowWise.Services;
 namespace WindowWise.Models
 {
-    public sealed class AudioDeviceInfo : IDisposable, INotifyPropertyChanged
+    public sealed class AudioDeviceInfo : IDisposable, INotifyPropertyChanged, IAudioPresetDevices
     // 관리
     {
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -71,6 +71,9 @@ namespace WindowWise.Models
         {
             return _AudioServiceNotifier.TrySetDefaultOutputDevice(deviceId);
         }
+
+        IEnumerable<IPresetDevice> IAudioPresetDevices.PresetDevices => _Devices.Values;
+        string? IAudioPresetDevices.DefaultDeviceId => _DefaultDevice?.Id;
 
 
 

@@ -5,7 +5,7 @@ using NAudio.CoreAudioApi;
 
 namespace WindowWise.Services
 {
-    public sealed class AudioDeviceWrapper : IDisposable, INotifyPropertyChanged
+    public sealed class AudioDeviceWrapper : IDisposable, INotifyPropertyChanged, IPresetDevice
     {
         private readonly AudioEndpointVolume _endpointVolume;
         private readonly SynchronizationContext? _synchronizationContext;
