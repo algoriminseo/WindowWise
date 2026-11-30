@@ -9,9 +9,7 @@ using SIPSorcery.Net;
 using WindowWise.Services;
 using WindowWise.Localization;
 using WindowWise.Models;
-
 namespace WindowWise.Views;
-
 /// <summary>
 /// Connect connection settings, TURN credential issuance, approval, and progress to the view state.
 /// Services implement the transfer protocol; Dispatch marshals their events to the UI thread.

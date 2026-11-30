@@ -72,16 +72,6 @@
                             <TextBlock Text="WindowWise Drop" />
                         </StackPanel>
                     </Button>
-                    <Button x:Name="WindowLayoutsButton" Style="{StaticResource NavigationButtonStyle}">
-                        <StackPanel Orientation="Horizontal">
-                            <Viewbox Width="18" Height="18" Margin="0,0,10,0">
-                                <Path Width="24" Height="24" Data="{StaticResource LayoutIconGeometry}"
-                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                      Style="{StaticResource FeatureIconStyle}" />
-                            </Viewbox>
-                            <TextBlock Text="{loc:T Common.WindowLayouts}" />
-                        </StackPanel>
-                    </Button>
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Margin="0,0,0,18">

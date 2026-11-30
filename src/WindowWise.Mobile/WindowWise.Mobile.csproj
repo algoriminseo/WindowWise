@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <!-- Fast Deployment crashes the app on start; pack the assemblies into the APK instead. -->
-  <PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
   </PropertyGroup>
 

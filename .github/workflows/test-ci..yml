@@ -1,0 +1,40 @@
+name: ClipboardDrop CI
+
+on:
+    pull_request:
+        branches: [main]
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+
+jobs:
+    desktop-build:
+        name: Windows desktop build
+        runs-on: windows-2025
+
+        steps:
+            - name: Check out the repository
+              uses: actions/checkout@v7
+
+            - name: Set up .NET
+              uses: actions/setup-dotnet@v6
+              with:
+                global-json-file: global.json
+
+            - name: Build the Windows desktop app
+              run: dotnet build src/WindowWise.App/WindowWise.App.csproj --configuration Release
+
+            - name: Test clipboard behavior
+              run: dotnet test tests/WindowWise.ClipboardTests/WindowWise.ClipboardTests.csproj --configuration Release
+
+            - name: Test Drop and TURN
+              run: dotnet run --project tests/WindowWise.TransportTests/WindowWise.TransportTests.csproj --configuration Release
+
+            - name: Test Drop WPF UI
+              run: dotnet run --project tests/WindowWise.RemoteUiTests/WindowWise.RemoteUiTests.csproj --configuration Release
+
+            - name: Test clipboard and Drop UI localization
+              run: dotnet run --project tests/WindowWise.RemoteUiTests/WindowWise.RemoteUiTests.csproj --configuration Release --no-build -- --app-language-only
