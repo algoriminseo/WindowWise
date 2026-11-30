@@ -13,6 +13,11 @@
     <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
   </PropertyGroup>
 
+  <!-- Fast Deployment crashes the app on start; pack the assemblies into the APK instead. -->
+  <PropertyGroup>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+
   <!-- Use the Java and Android SDK that Android Studio installs when none is configured. -->
   <PropertyGroup>
     <!-- ProgramW6432 is the 64-bit Program Files even when a 32-bit MSBuild runs the build. -->
