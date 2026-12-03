@@ -142,7 +142,6 @@
             <Setter Property="Margin" Value="0,0,12,12" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
@@ -156,7 +155,6 @@
             </Setter>
         </Style>
         <Style x:Key="CategoryBoxSurfaceStyle" TargetType="Border">
-            <Setter Property="Height" Value="170" />
             <Setter Property="Padding" Value="12" />
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
             <Setter Property="BorderThickness" Value="1.5" />
@@ -311,7 +309,6 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border Width="30" Height="30" Background="{StaticResource SurfaceBrush}" CornerRadius="8">
                         <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -324,11 +321,6 @@
                         <TextBlock Margin="0,2,0,0" FontSize="11" Foreground="{StaticResource PrimaryBrush}"
                                    Text="{loc:T Common.SavedLocallyAndRestoredWhenWindowWiseOpens}" />
                     </StackPanel>
-                    <Border Grid.Column="2" Padding="9,4" VerticalAlignment="Center"
-                            Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8">
-                        <TextBlock FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource PrimaryBrush}" Text="{loc:T Common.ClickToCopy}" />
-                    </Border>
                 </Grid>
             </Border>
 
@@ -504,6 +496,10 @@
                                                 Click="AddItemToCategory_Click"
                                                 Style="{StaticResource ClipboardFilterButtonStyle}"
                                                 Content="{loc:T Common.AddToCategory}" />
+                                        <Button Margin="0,6,0,0"
+                                                Click="CopyItem_Click"
+                                                Style="{StaticResource ClipboardFilterButtonStyle}"
+                                                Content="{loc:T Common.ClickToCopy}" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -703,6 +699,8 @@
                                                TextWrapping="Wrap"
                                                TextTrimming="CharacterEllipsis" />
                                 </Border>
+                                <TextBlock Margin="0,8,0,0" FontSize="11" Foreground="{StaticResource MutedTextBrush}"
+                                           Text="{loc:T Common.ChooseACategoryThenClickAddHere}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -723,13 +721,9 @@
 
                             <Grid>
                                 <TextBox x:Name="CategoryNameTextBox"
-                                         Height="38"
+                                         Style="{StaticResource TextInputStyle}"
                                          Padding="11,0"
-                                         VerticalContentAlignment="Center"
-                                         BorderBrush="{StaticResource BorderBrush}"
-                                         BorderThickness="1"
-                                         FontSize="13"
-                                         Foreground="{StaticResource TextBrush}" />
+                                         Background="{StaticResource CanvasBrush}" />
                                 <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13"
                                            Foreground="{StaticResource MutedTextBrush}" IsHitTestVisible="False"
                                            Text="{loc:T Common.CategoryName}">
@@ -753,13 +747,9 @@
 
                             <Grid Grid.Column="3">
                                 <TextBox x:Name="CategorySearchTextBox"
-                                         Height="38"
+                                         Style="{StaticResource TextInputStyle}"
                                          Padding="11,0"
-                                         VerticalContentAlignment="Center"
-                                         BorderBrush="{StaticResource BorderBrush}"
-                                         BorderThickness="1"
-                                         FontSize="13"
-                                         Foreground="{StaticResource TextBrush}"
+                                         Background="{StaticResource CanvasBrush}"
                                          TextChanged="CategorySearchTextBox_TextChanged" />
                                 <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13"
                                            Foreground="{StaticResource MutedTextBrush}" IsHitTestVisible="False"
@@ -830,16 +820,8 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <StackPanel>
-                                    <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
-                                               Text="{loc:T Common.CategoryBoxes}" />
-                                    <TextBlock x:Name="CategoryAddInstructionText"
-                                               Margin="0,4,0,0" FontSize="11"
-                                               Foreground="{StaticResource MutedTextBrush}"
-                                               Text="{loc:T Common.ChooseACategoryThenClickAddHere}"
-                                               TextWrapping="Wrap"
-                                               Visibility="Collapsed" />
-                                </StackPanel>
+                                <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
+                                           Text="{loc:T Common.CategoryBoxes}" />
                                 <ListBox x:Name="CategoryListBox"
                                          Grid.Row="1"
                                          Margin="0,14,0,0"
@@ -851,7 +833,7 @@
                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
                                     <ListBox.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <UniformGrid Columns="2" />
+                                            <UniformGrid Columns="2" VerticalAlignment="Top" />
                                         </ItemsPanelTemplate>
                                     </ListBox.ItemsPanel>
                                     <ListBox.ItemContainerStyle>
@@ -861,96 +843,38 @@
                                         <DataTemplate>
                                             <Border x:Name="CategoryBoxSurface"
                                                     Style="{StaticResource CategoryBoxSurfaceStyle}"
-                                                    BorderBrush="{Binding ColorHex}"
-                                                    MouseLeftButtonUp="CategoryBox_MouseLeftButtonUp">
+                                                    BorderBrush="{Binding ColorHex}">
                                                 <Grid>
-                                                    <Grid.RowDefinitions>
-                                                        <RowDefinition Height="Auto" />
-                                                        <RowDefinition Height="Auto" />
-                                                        <RowDefinition Height="Auto" />
-                                                        <RowDefinition Height="*" />
-                                                        <RowDefinition Height="Auto" />
-                                                    </Grid.RowDefinitions>
                                                     <Border x:Name="CategoryBoxHoverTint"
-                                                            Grid.RowSpan="5"
                                                             Margin="-12"
                                                             Background="{Binding ColorHex}"
                                                             CornerRadius="9"
                                                             IsHitTestVisible="False"
                                                             Opacity="0" />
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
+                                                    <StackPanel>
                                                         <Border Width="28" Height="28" HorizontalAlignment="Left"
                                                                 Background="{Binding ColorHex}" CornerRadius="8">
                                                             <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                        FontFamily="Segoe MDL2 Assets" FontSize="12"
                                                                        Foreground="#FFFFFF" Text="&#xE8EC;" />
                                                         </Border>
-                                                        <Button Grid.Column="1"
-                                                                Click="DeleteCategoryRule_Click"
-                                                                Style="{StaticResource ClipboardIconButtonStyle}"
-                                                                ToolTip="{loc:T Common.DeleteCategory}">
-                                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="11" Text="&#xE74D;" />
-                                                        </Button>
-                                                    </Grid>
-                                                    <TextBlock Grid.Row="1" Margin="0,10,0,0" FontSize="14"
-                                                               FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
-                                                               Text="{Binding Name}" TextWrapping="Wrap" />
-                                                    <StackPanel Grid.Row="2" Margin="0,7,0,0" Orientation="Horizontal">
-                                                        <Border Padding="7,3" Background="{StaticResource SurfaceBrush}" CornerRadius="6">
-                                                            <TextBlock FontSize="10" FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource MutedTextBrush}"
-                                                                       Text="{Binding ItemCountLabel}" />
-                                                        </Border>
+                                                        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource TextBrush}"
+                                                                   Text="{Binding Name}" TextWrapping="Wrap" />
+                                                        <TextBlock Margin="0,4,0,0" FontSize="11"
+                                                                   Foreground="{StaticResource MutedTextBrush}"
+                                                                   Text="{Binding ItemCountLabel}" />
                                                     </StackPanel>
-                                                    <ScrollViewer Grid.Row="3" Margin="0,8,0,0" MaxHeight="72"
-                                                                  VerticalScrollBarVisibility="Auto">
-                                                        <ItemsControl ItemsSource="{Binding Items}">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <Border Margin="0,0,0,6" Padding="7" Background="{StaticResource SurfaceBrush}"
-                                                                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7">
-                                                                        <Grid>
-                                                                            <Grid.ColumnDefinitions>
-                                                                                <ColumnDefinition Width="*" />
-                                                                                <ColumnDefinition Width="Auto" />
-                                                                            </Grid.ColumnDefinitions>
-                                                                            <TextBlock MaxHeight="34" FontSize="11" LineHeight="16"
-                                                                                       Foreground="{StaticResource TextBrush}"
-                                                                                       Text="{Binding DisplayContent}" TextWrapping="Wrap"
-                                                                                       TextTrimming="CharacterEllipsis" />
-                                                                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                                                                                <Button MinWidth="58"
-                                                                                        Click="CopyCategoryItem_Click"
-                                                                                        Style="{StaticResource ClipboardFilterButtonStyle}"
-                                                                                        Content="{loc:T Common.Copy}" />
-                                                                                <Button MinWidth="58"
-                                                                                        Margin="0,5,0,0"
-                                                                                        Click="RemoveCategoryItem_Click"
-                                                                                        Style="{StaticResource ClipboardFilterButtonStyle}"
-                                                                                        Content="{loc:T Common.Remove}" />
-                                                                            </StackPanel>
-                                                                        </Grid>
-                                                                    </Border>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                    </ScrollViewer>
-                                                    <Button Grid.Row="4"
-                                                            Margin="0,6,0,0"
-                                                            Click="AssignPendingItemToCategory_Click"
-                                                            Style="{StaticResource ModernClearButtonStyle}"
-                                                            Content="{loc:T Common.AddHere}"
-                                                            Visibility="{Binding Visibility, ElementName=PendingCategoryItemBox}" />
                                                 </Grid>
                                             </Border>
                                             <DataTemplate.Triggers>
                                                 <Trigger SourceName="CategoryBoxSurface" Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="CategoryBoxHoverTint" Property="Opacity" Value="0.08" />
                                                 </Trigger>
+                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                    <Setter TargetName="CategoryBoxHoverTint" Property="Opacity" Value="0.2" />
+                                                    <Setter TargetName="CategoryBoxSurface" Property="BorderThickness" Value="2" />
+                                                </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
@@ -965,12 +889,37 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <StackPanel>
-                                    <TextBlock x:Name="SelectedCategoryTitle" FontSize="14" FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextBrush}" Text="{loc:T Common.SelectACategory}" />
-                                    <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{StaticResource MutedTextBrush}"
-                                               Text="{loc:T Common.ItemsInThatCategoryAppearHere}" />
-                                </StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0"
+                                                DataContext="{Binding SelectedItem, ElementName=CategoryListBox}">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <Button Margin="0,0,8,0"
+                                                Click="AssignPendingItemToCategory_Click"
+                                                Style="{StaticResource ModernClearButtonStyle}"
+                                                Content="{loc:T Common.AddHere}"
+                                                Visibility="{Binding Visibility, ElementName=PendingCategoryItemBox}" />
+                                        <Button Click="DeleteCategoryRule_Click"
+                                                Style="{StaticResource ClipboardIconButtonStyle}"
+                                                AutomationProperties.Name="{loc:T Common.DeleteCategory}"
+                                                ToolTip="{loc:T Common.DeleteCategory}">
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="11" Text="&#xE74D;" />
+                                        </Button>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock x:Name="SelectedCategoryTitle" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextBrush}" Text="{loc:T Common.SelectACategory}" TextWrapping="Wrap" />
+                                        <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{StaticResource MutedTextBrush}"
+                                                   Text="{loc:T Common.ItemsInThatCategoryAppearHere}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
 
                                 <ListBox Grid.Row="1" Margin="0,14,0,0"
                                          ItemsSource="{Binding SelectedCategoryItems}"
@@ -1022,7 +971,7 @@
                                                         </StackPanel>
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top">
-                                                        <Button Click="CopyCategoryItem_Click"
+                                                        <Button Click="CopyItem_Click"
                                                                 Style="{StaticResource ModernClearButtonStyle}"
                                                                 Content="{loc:T Common.Copy}" />
                                                         <Button Margin="0,8,0,0"
