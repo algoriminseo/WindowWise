@@ -1,0 +1,57 @@
+﻿name: Audio CI
+
+# Run only when audio code, its tests, or the build settings change.
+on:
+    pull_request:
+        branches: [main]
+        paths:
+            - "src/WindowWise.App/Models/Audio*"
+            - "src/WindowWise.App/Services/*Audio*"
+            - "src/WindowWise.App/ViewModels/Audio*"
+            - "src/WindowWise.App/Views/Audio*"
+            - "src/WindowWise.App/WindowWise.App.csproj"
+            - "tests/WindowWise.AudioTests/**"
+            - ".github/workflows/audio-ci.yml"
+            - "global.json"
+            - "Directory.Build.props"
+    push:
+        branches: [main]
+        paths:
+            - "src/WindowWise.App/Models/Audio*"
+            - "src/WindowWise.App/Services/*Audio*"
+            - "src/WindowWise.App/ViewModels/Audio*"
+            - "src/WindowWise.App/Views/Audio*"
+            - "src/WindowWise.App/WindowWise.App.csproj"
+            - "tests/WindowWise.AudioTests/**"
+            - ".github/workflows/audio-ci.yml"
+            - "global.json"
+            - "Directory.Build.props"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    audio-tests:
+        name: Audio preset tests
+        # The app targets net10.0-windows, so the tests need a Windows runner.
+        runs-on: windows-2025
+
+        steps:
+            - name: Check out the repository
+              uses: actions/checkout@v7
+
+            - name: Set up .NET
+              uses: actions/setup-dotnet@v6
+              with:
+                global-json-file: global.json
+
+            - name: Run audio tests
+              run: dotnet test tests/WindowWise.AudioTests/WindowWise.AudioTests.csproj --configuration Release --logger trx --results-directory test-results
+
+            - name: Upload test results
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                name: audio-test-results
+                path: test-results

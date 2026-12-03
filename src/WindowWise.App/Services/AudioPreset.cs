@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Text;
 using WindowWise.Models;
 
@@ -12,17 +13,20 @@ namespace WindowWise.Services
     {
         public event Action? PresetsChanged;
         private readonly string _connectionString;
-        private AudioDeviceInfo _audioDeviceInfo;
+        private readonly IAudioPresetDevices _audioDeviceInfo;
+
         public AudioPreset(AudioDeviceInfo adi)
+            : this(adi, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindowWise", "windowwise.db"))
         {
-            _audioDeviceInfo = adi;
-            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindowWise");
+        }
 
-            Directory.CreateDirectory(folder);
-
-            string dbPath = Path.Combine(folder, "windowwise.db");
-
-            _connectionString = $"Data Source={dbPath}";
+        // Tests pass fake devices and a database in a temporary folder.
+        public AudioPreset(IAudioPresetDevices devices, string databasePath, bool pooling = true)
+        {
+            _audioDeviceInfo = devices;
+            string fullPath = Path.GetFullPath(databasePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+            _connectionString = new SqliteConnectionStringBuilder { DataSource = fullPath, Pooling = pooling }.ToString();
 
             using var connection = new SqliteConnection(_connectionString);
 
@@ -53,6 +57,19 @@ namespace WindowWise.Services
             command.Parameters.Clear();
         }
 
+        public IReadOnlyList<PresetInfo> ListPresets()
+        {
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Id, Name FROM AudioPresets;";
+            using var reader = command.ExecuteReader();
+            var presets = new List<PresetInfo>();
+            while (reader.Read())
+                presets.Add(new PresetInfo(reader.GetInt32(0), reader.GetString(1)));
+            return presets;
+        }
+
         public void LoadPreset(int id)
         {
             using var connection = new SqliteConnection(_connectionString);
@@ -72,7 +89,8 @@ namespace WindowWise.Services
                 string deviceId = reader.GetString(0);       // 현재 행의 ID
                 float volume = (float)reader.GetDouble(2);   // 현재 행의 볼륨
 
-                if (_audioDeviceInfo.Devices.TryGetValue(deviceId, out var device))
+                var device = _audioDeviceInfo.PresetDevices.FirstOrDefault(d => d.Id == deviceId);
+                if (device is not null)
                 {
                     device.Volume = volume;
                 }
@@ -85,7 +103,7 @@ namespace WindowWise.Services
             command.Parameters.AddWithValue("$id", id);
             object? reader2 = command.ExecuteScalar();
             command.Parameters.Clear();
-            if (reader2 is string defaultDeviceId)
+            if (reader2 is string defaultDeviceId && defaultDeviceId.Length > 0)
             {
                 if (!_audioDeviceInfo.TrySetDefaultOutputDevice(defaultDeviceId))
                 {
@@ -98,14 +116,14 @@ namespace WindowWise.Services
             using var connection = new SqliteConnection(_connectionString);
             connection.Open();
             using var command = connection.CreateCommand();
-            foreach (var device in _audioDeviceInfo.Devices.Values)
+            foreach (var device in _audioDeviceInfo.PresetDevices)
             {
                 command.CommandText =
                 """
                 INSERT OR REPLACE INTO AudioPresetDevices (PresetId, DeviceId, DeviceName, Volume)
                 VALUES ($presetId, $deviceId, $deviceName, $volume);
                 """;
-                if (_audioDeviceInfo.DefaultDevice != null && device.Id == _audioDeviceInfo.DefaultDevice.Id) {
+                if (device.Id == _audioDeviceInfo.DefaultDeviceId) {
                     command.CommandText += "UPDATE AudioPresets SET DefaultDevice = $deviceId WHERE Id = $presetId;";
                 }
                 command.Parameters.AddWithValue("$presetId", id);
@@ -129,14 +147,15 @@ namespace WindowWise.Services
             VALUES ($name, $defaultDevice)
             """;
             command.Parameters.AddWithValue("name",name);
-            command.Parameters.AddWithValue("defaultDevice", _audioDeviceInfo.DefaultDevice?.Id);
+            // The column is NOT NULL; "" means there was no default device when the preset was saved.
+            command.Parameters.AddWithValue("defaultDevice", _audioDeviceInfo.DefaultDeviceId ?? "");
             command.ExecuteNonQuery();
 
             command.CommandText = "SELECT last_insert_rowid();";
             command.Parameters.Clear();
 
             int presetId = Convert.ToInt32(command.ExecuteScalar());
-            foreach (var device in _audioDeviceInfo.Devices.Values)
+            foreach (var device in _audioDeviceInfo.PresetDevices)
             {
                 command.CommandText =
                 """
