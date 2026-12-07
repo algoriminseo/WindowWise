@@ -8,6 +8,10 @@ using System.Text;
 using WindowWise.Services;
 namespace WindowWise.Models
 {
+    public sealed record PresetDeviceEntry(string DeviceId, string DeviceName, float Volume);
+
+    public sealed record AudioPresetDetail(int Id, string Name, string DefaultDeviceId, IReadOnlyList<PresetDeviceEntry> Devices);
+
     public class PresetInfo
     {
         public int Id { get; set; }

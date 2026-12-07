@@ -70,6 +70,112 @@ namespace WindowWise.Services
             return presets;
         }
 
+        public AudioPresetDetail? GetPreset(int id)
+        {
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+
+            using var presetCommand = connection.CreateCommand();
+            presetCommand.CommandText = "SELECT Id, Name, DefaultDevice FROM AudioPresets WHERE Id = $id;";
+            presetCommand.Parameters.AddWithValue("$id", id);
+
+            int presetId;
+            string name;
+            string defaultDevice;
+            using (var reader = presetCommand.ExecuteReader())
+            {
+                if (!reader.Read())
+                    return null;
+
+                presetId = reader.GetInt32(0);
+                name = reader.GetString(1);
+                defaultDevice = reader.GetString(2);
+            }
+
+            using var devicesCommand = connection.CreateCommand();
+            devicesCommand.CommandText =
+            """
+            SELECT DeviceId, DeviceName, Volume
+            FROM AudioPresetDevices
+            WHERE PresetId = $id
+            ORDER BY rowid;
+            """;
+            devicesCommand.Parameters.AddWithValue("$id", id);
+
+            var devices = new List<PresetDeviceEntry>();
+            using var devicesReader = devicesCommand.ExecuteReader();
+            while (devicesReader.Read())
+            {
+                devices.Add(new PresetDeviceEntry(
+                    devicesReader.GetString(0),
+                    devicesReader.GetString(1),
+                    (float)devicesReader.GetDouble(2)));
+            }
+
+            return new AudioPresetDetail(presetId, name, defaultDevice, devices);
+        }
+
+        public bool UpdatePreset(AudioPresetDetail preset)
+        {
+            ArgumentNullException.ThrowIfNull(preset);
+            if (string.IsNullOrWhiteSpace(preset.Name))
+                return false;
+
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+
+            using (var updateCommand = connection.CreateCommand())
+            {
+                updateCommand.Transaction = transaction;
+                updateCommand.CommandText = "UPDATE AudioPresets SET Name = $name, DefaultDevice = $defaultDevice WHERE Id = $id;";
+                updateCommand.Parameters.AddWithValue("$name", preset.Name.Trim());
+                updateCommand.Parameters.AddWithValue("$defaultDevice", preset.DefaultDeviceId ?? "");
+                updateCommand.Parameters.AddWithValue("$id", preset.Id);
+                if (updateCommand.ExecuteNonQuery() == 0)
+                    return false;
+            }
+
+            using (var deleteCommand = connection.CreateCommand())
+            {
+                deleteCommand.Transaction = transaction;
+                deleteCommand.CommandText = "DELETE FROM AudioPresetDevices WHERE PresetId = $presetId;";
+                deleteCommand.Parameters.AddWithValue("$presetId", preset.Id);
+                deleteCommand.ExecuteNonQuery();
+            }
+
+            var seenIds = new HashSet<string>(StringComparer.Ordinal);
+            using (var insertCommand = connection.CreateCommand())
+            {
+                insertCommand.Transaction = transaction;
+                insertCommand.CommandText =
+                """
+                INSERT INTO AudioPresetDevices (PresetId, DeviceId, DeviceName, Volume)
+                VALUES ($presetId, $deviceId, $deviceName, $volume);
+                """;
+                var presetIdParam = insertCommand.Parameters.Add("$presetId", SqliteType.Integer);
+                var deviceIdParam = insertCommand.Parameters.Add("$deviceId", SqliteType.Text);
+                var deviceNameParam = insertCommand.Parameters.Add("$deviceName", SqliteType.Text);
+                var volumeParam = insertCommand.Parameters.Add("$volume", SqliteType.Real);
+                presetIdParam.Value = preset.Id;
+
+                foreach (var device in preset.Devices)
+                {
+                    if (!seenIds.Add(device.DeviceId))
+                        continue;
+
+                    deviceIdParam.Value = device.DeviceId;
+                    deviceNameParam.Value = device.DeviceName;
+                    volumeParam.Value = Math.Clamp(device.Volume, 0f, 100f);
+                    insertCommand.ExecuteNonQuery();
+                }
+            }
+
+            transaction.Commit();
+            PresetsChanged?.Invoke();
+            return true;
+        }
+
         public void LoadPreset(int id)
         {
             using var connection = new SqliteConnection(_connectionString);

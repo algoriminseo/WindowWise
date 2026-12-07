@@ -54,5 +54,52 @@ namespace WindowWise.Views
                 ((AudioManagerViewModel)DataContext).AudioPreset.DeletePreset(presetInfo.Id);
             }
         }
+        private void Preset_Edit(object sender, RoutedEventArgs e)
+        {
+            if (((Button)sender).DataContext is PresetInfo presetInfo && DataContext is AudioManagerViewModel vm)
+            {
+                vm.BeginEditPreset(presetInfo.Id);
+            }
+        }
+
+        private void PresetEdit_SetDefault(object sender, RoutedEventArgs e)
+        {
+            if (((Button)sender).DataContext is EditablePresetDevice device && DataContext is AudioManagerViewModel vm)
+            {
+                vm.EditingPreset?.SetAsDefault(device);
+            }
+        }
+
+        private void PresetEdit_RemoveDevice(object sender, RoutedEventArgs e)
+        {
+            if (((Button)sender).DataContext is EditablePresetDevice device && DataContext is AudioManagerViewModel vm)
+            {
+                vm.EditingPreset?.RemoveDeviceFromPreset(device);
+            }
+        }
+
+        private void PresetEdit_AddDevice(object sender, RoutedEventArgs e)
+        {
+            if (((Button)sender).DataContext is EditablePresetDevice device && DataContext is AudioManagerViewModel vm)
+            {
+                vm.EditingPreset?.AddDeviceToPreset(device);
+            }
+        }
+
+        private void PresetEdit_Save(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is AudioManagerViewModel vm)
+            {
+                vm.SaveEditingPreset();
+            }
+        }
+
+        private void PresetEdit_Cancel(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is AudioManagerViewModel vm)
+            {
+                vm.CancelEditingPreset();
+            }
+        }
     }
 }
