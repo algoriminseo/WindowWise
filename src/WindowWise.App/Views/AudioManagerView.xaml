@@ -172,12 +172,6 @@
                         <TextBlock Style="{StaticResource PageDescriptionStyle}" Margin="0,8,0,0"
                                    Text="{loc:T Common.ChooseYourOutputAdjustAppVolumesAnd}" />
                     </StackPanel>
-                    <Button HorizontalAlignment="Right" Style="{StaticResource AudioSecondaryButtonStyle}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Margin="0,0,8,0" FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE72C;" />
-                            <TextBlock Text="{loc:T Common.Refresh}" />
-                        </StackPanel>
-                    </Button>
                 </Grid>
 
                 <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" />
