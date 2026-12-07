@@ -81,17 +81,7 @@ public partial class SmartClipboardView : UserControl
             return;
         }
 
-        try
-        {
-            Clipboard.SetText(item.Content, TextDataFormat.UnicodeText);
-            UiText.SetText(FeedbackText, "Copied to clipboard");
-            FeedbackText.Visibility = Visibility.Visible;
-        }
-        catch (COMException)
-        {
-            UiText.SetText(FeedbackText, "Clipboard is busy. Please try again.");
-            FeedbackText.Visibility = Visibility.Visible;
-        }
+        CopyClipboardItem(item);
     }
 
     /// <summary>
@@ -224,7 +214,6 @@ public partial class SmartClipboardView : UserControl
         CategorySearchTextBox.Text = string.Empty;
         PendingCategoryItemBox.Visibility = Visibility.Visible;
         CategoryEditorBox.Visibility = Visibility.Collapsed;
-        CategoryAddInstructionText.Visibility = Visibility.Visible;
         UiText.SetText(SelectedCategoryTitle, "Choose a category");
         CategoryListBox.SelectedItem = null;
         _historyService.SelectCategoryRule(null);
@@ -236,7 +225,6 @@ public partial class SmartClipboardView : UserControl
         _pendingCategoryItem = null;
         PendingCategoryItemBox.Visibility = Visibility.Collapsed;
         CategoryEditorBox.Visibility = Visibility.Visible;
-        CategoryAddInstructionText.Visibility = Visibility.Collapsed;
         CategoryOverlay.Visibility = Visibility.Visible;
     }
 
@@ -248,7 +236,6 @@ public partial class SmartClipboardView : UserControl
         _pendingCategoryItem = null;
         PendingCategoryItemBox.Visibility = Visibility.Collapsed;
         CategoryEditorBox.Visibility = Visibility.Visible;
-        CategoryAddInstructionText.Visibility = Visibility.Collapsed;
         UiText.SetText(SelectedCategoryTitle, "Select a category");
     }
 
@@ -324,18 +311,6 @@ public partial class SmartClipboardView : UserControl
         SelectedCategoryTitle.Text = rule.Name;
     }
 
-    private void CategoryBox_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is not FrameworkElement { DataContext: ClipboardCategoryRule rule })
-        {
-            return;
-        }
-
-        CategoryListBox.SelectedItem = rule;
-        _historyService.SelectCategoryRule(rule);
-        SelectedCategoryTitle.Text = rule.Name;
-    }
-
     private void AssignPendingItemToCategory_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
@@ -372,7 +347,6 @@ public partial class SmartClipboardView : UserControl
         FeedbackText.Visibility = Visibility.Visible;
         PendingCategoryItemBox.Visibility = Visibility.Collapsed;
         CategoryEditorBox.Visibility = Visibility.Visible;
-        CategoryAddInstructionText.Visibility = Visibility.Collapsed;
         _pendingCategoryItem = null;
         CategoryListBox.SelectedItem = rule;
         SelectedCategoryTitle.Text = rule.Name;
@@ -386,7 +360,7 @@ public partial class SmartClipboardView : UserControl
         }
     }
 
-    private void CopyCategoryItem_Click(object sender, RoutedEventArgs e)
+    private void CopyItem_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
 
