@@ -22,6 +22,15 @@ internal static class AccountChecks
         Check(((TextBlock)menu.FindName("AccountEmail")).Text == auth.Email,
             "Signed-in header displays the account email");
         var alerts = (MenuItem)((MenuItem)dropdown.Items[1]).Items[0];
+        Check(dropdown.Background is SolidColorBrush menuBackground &&
+            menuBackground.Color == SystemColors.MenuColor &&
+            alerts.Foreground is SolidColorBrush alertsForeground &&
+            alertsForeground.Color == SystemColors.MenuTextColor,
+            "Account menu and audio alerts use the Windows menu colors");
+        Check(dropdown.Items.OfType<MenuItem>().All(item =>
+            item.Icon is TextBlock { Foreground: SolidColorBrush iconForeground } &&
+            iconForeground.Color == SystemColors.MenuTextColor),
+            "Account menu icons use the Windows menu text color");
         alerts.IsChecked = false;
         alerts.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Check(!preferences.AudioDeviceAlertsEnabled &&

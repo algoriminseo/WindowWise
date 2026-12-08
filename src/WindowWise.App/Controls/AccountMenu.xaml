@@ -28,25 +28,32 @@
     <Button x:Name="AccountButton" Style="{StaticResource AccountButtonStyle}" Click="Account_Click"
             AutomationProperties.Name="{loc:T Common.AccountMenu}" ContextMenuOpening="Account_ContextMenuOpening">
         <Button.ContextMenu>
-            <ContextMenu x:Name="AccountDropdown" MinWidth="238" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
-                         BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="6" Opened="Dropdown_Opened">
+            <ContextMenu x:Name="AccountDropdown" MinWidth="238"
+                         Background="{DynamicResource {x:Static SystemColors.MenuBrushKey}}"
+                         Foreground="{DynamicResource {x:Static SystemColors.MenuTextBrushKey}}"
+                         Padding="6" Opened="Dropdown_Opened">
                 <ContextMenu.Resources>
                     <Style TargetType="MenuItem">
-                        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.MenuTextBrushKey}}" />
                         <Setter Property="Padding" Value="10,8" />
                         <Setter Property="FontSize" Value="13" />
                     </Style>
+                    <Style x:Key="AccountMenuIconStyle" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.MenuTextBrushKey}}" />
+                        <Setter Property="FontSize" Value="14" />
+                    </Style>
                 </ContextMenu.Resources>
                 <MenuItem Header="{loc:T Common.AccountSettings}" Click="Settings_Click">
-                    <MenuItem.Icon><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" /></MenuItem.Icon>
+                    <MenuItem.Icon><TextBlock Style="{StaticResource AccountMenuIconStyle}" Text="&#xE713;" /></MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="{loc:T Common.Alerts}">
-                    <MenuItem.Icon><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7F4;" /></MenuItem.Icon>
+                    <MenuItem.Icon><TextBlock Style="{StaticResource AccountMenuIconStyle}" Text="&#xE7F4;" /></MenuItem.Icon>
                     <MenuItem x:Name="AudioAlertsItem" Header="{loc:T Common.AudioDeviceAlerts}" IsCheckable="True" Click="AudioAlerts_Click" />
                 </MenuItem>
                 <Separator />
-                <MenuItem Header="{loc:T Common.SignOut}" Foreground="#F0A5A5" Click="SignOut_Click">
-                    <MenuItem.Icon><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8AC;" /></MenuItem.Icon>
+                <MenuItem Header="{loc:T Common.SignOut}" Click="SignOut_Click">
+                    <MenuItem.Icon><TextBlock Style="{StaticResource AccountMenuIconStyle}" Text="&#xE8AC;" /></MenuItem.Icon>
                 </MenuItem>
             </ContextMenu>
         </Button.ContextMenu>
