@@ -66,6 +66,13 @@
                             <TextBlock Text="{loc:T Common.AudioManager}" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="DownloadManagerButton" Click="DownloadManagerButton_Click"
+                            Style="{StaticResource NavigationButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Width="28" FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE896;" />
+                            <TextBlock Text="{loc:T Download.Navigation}" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="FileSharingButton" Click="FileSharingButton_Click" Style="{StaticResource NavigationButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Width="28" FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE72D;" />

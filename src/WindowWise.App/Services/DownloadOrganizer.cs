@@ -1,0 +1,396 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+
+namespace WindowWise.Services;
+
+public sealed record DownloadRule(Guid Id, string Extension, string NameContains, string Destination, bool Enabled);
+
+public sealed record DownloadFile(string Path, long Length, DateTime LastWriteTimeUtc)
+{
+    public string Name => System.IO.Path.GetFileName(Path);
+    public DateTime Modified => LastWriteTimeUtc.ToLocalTime();
+}
+
+public readonly record struct DownloadMoveResult(int Moved, int Skipped);
+
+public sealed partial class DownloadOrganizer : IDisposable
+{
+    private static readonly HashSet<string> TemporaryExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".crdownload", ".part", ".partial", ".download", ".tmp", ".filepart", ".opdownload"
+    };
+    private static readonly StringComparer PathComparer = StringComparer.OrdinalIgnoreCase;
+    private readonly object _gate = new();
+    private readonly string _rulesPath;
+    private DownloadRule[] _rules = [];
+    private Dictionary<string, DownloadFile?>? _observed;
+    private List<MoveEntry> _lastMove = [];
+    private PeriodicTimer? _timer;
+    private volatile bool _disposed;
+
+    /// <summary>Resolves the Downloads folder and loads saved rules, leaving automatic moves paused if the rules cannot be read.</summary>
+    public DownloadOrganizer(string? folder = null, string? rulesPath = null)
+    {
+        Folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder ?? GetDownloadsFolder()));
+        _rulesPath = rulesPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WindowWise", "download-rules.json");
+        try
+        {
+            using FileStream stream = File.OpenRead(_rulesPath);
+            _rules = (JsonSerializer.Deserialize<DownloadRule[]>(stream) ?? []).Select(ValidateRule).ToArray();
+            if (_rules.Select(rule => rule.Id).Distinct().Count() != _rules.Length)
+                throw new InvalidDataException();
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidDataException)
+        {
+            _rules = [];
+            RulesUnavailable = true;
+        }
+    }
+
+    public string Folder { get; }
+    public bool RulesUnavailable { get; }
+
+    /// <summary>Starts the background scans that check Downloads for files eligible to move.</summary>
+    public void Start()
+    {
+        if (_disposed || _timer is not null)
+            return;
+
+        var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        _timer = timer;
+        _ = Task.Run(async () =>
+        {
+            Scan();
+            while (await timer.WaitForNextTickAsync())
+                Scan();
+        });
+    }
+
+    /// <summary>Stops scheduled scans and prevents the current scan from starting another move.</summary>
+    public void Dispose()
+    {
+        _disposed = true;
+        _timer?.Dispose();
+    }
+
+    /// <summary>Returns a copy of the saved rules in their matching order.</summary>
+    public DownloadRule[] GetRules()
+    {
+        lock (_gate)
+            return [.. _rules];
+    }
+
+    public bool CanUndo
+    {
+        get
+        {
+            lock (_gate)
+                return _lastMove.Count > 0;
+        }
+    }
+
+    /// <summary>Lists eligible files in the Downloads root, newest first.</summary>
+    public DownloadFile[] ListFiles() => Directory.EnumerateFiles(Folder)
+        .Select(ReadFile)
+        .OfType<DownloadFile>()
+        .OrderByDescending(file => file.LastWriteTimeUtc)
+        .ThenBy(file => file.Name, PathComparer)
+        .ToArray();
+
+    /// <summary>Adds a rule or updates it without changing its position in the matching order.</summary>
+    public void SaveRule(DownloadRule rule)
+    {
+        rule = ValidateRule(rule);
+        lock (_gate)
+        {
+            var updated = _rules.ToList();
+            int index = updated.FindIndex(existing => existing.Id == rule.Id);
+            if (index < 0)
+                updated.Add(rule);
+            else
+                updated[index] = rule;
+            SaveRules(updated.ToArray());
+        }
+    }
+
+    /// <summary>Removes the rule with the given ID and persists the updated list.</summary>
+    public void DeleteRule(Guid id)
+    {
+        lock (_gate)
+            SaveRules(_rules.Where(rule => rule.Id != id).ToArray());
+    }
+
+    /// <summary>Writes the rules before applying them and records existing files so the new rules only act on future arrivals.</summary>
+    private void SaveRules(DownloadRule[] updated)
+    {
+        if (RulesUnavailable)
+            throw new IOException("Download rules are unavailable.");
+
+        // Existing files are eligible for manual organization only, including after editing a rule.
+        Dictionary<string, DownloadFile?>? baseline = null;
+        if (updated.Any(rule => rule.Enabled))
+        {
+            try
+            {
+                baseline = CreateBaseline();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Editing and disabling rules still works when Downloads is temporarily unavailable.
+            }
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_rulesPath))!);
+        string temporaryPath = _rulesPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (FileStream stream = File.Create(temporaryPath))
+                JsonSerializer.Serialize(stream, updated);
+            File.Move(temporaryPath, _rulesPath, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
+        _rules = updated;
+        _observed = baseline;
+    }
+
+    /// <summary>Moves the selected Downloads files to one folder and records successful moves for undo.</summary>
+    public DownloadMoveResult MoveFiles(IReadOnlyList<DownloadFile> files, string destination)
+    {
+        destination = ValidateDestination(destination);
+        lock (_gate)
+        {
+            var moved = new List<MoveEntry>();
+            foreach (DownloadFile file in files)
+            {
+                if (PathComparer.Equals(Path.GetDirectoryName(file.Path), Folder) &&
+                    TryMove(file, Path.Combine(destination, file.Name), out MoveEntry? move))
+                    moved.Add(move!);
+            }
+            RememberMoves(moved);
+            return new DownloadMoveResult(moved.Count, files.Count - moved.Count);
+        }
+    }
+
+    /// <summary>Restores files from the latest move to Downloads and keeps failed restores available to retry.</summary>
+    public DownloadMoveResult UndoLastMove()
+    {
+        lock (_gate)
+        {
+            int restored = 0;
+            var skipped = new List<MoveEntry>();
+            foreach (MoveEntry move in _lastMove)
+            {
+                if (!TryMove(move.Destination, move.Source, out _))
+                {
+                    skipped.Add(move);
+                    continue;
+                }
+
+                // A restored file stays in Downloads until the user moves it again.
+                if (_observed is not null)
+                    _observed[move.Source] = null;
+                restored++;
+            }
+            _lastMove = skipped;
+            return new DownloadMoveResult(restored, skipped.Count);
+        }
+    }
+
+    /// <summary>Checks new files across consecutive scans and applies the first active rule that matches a stable file.</summary>
+    public void Scan()
+    {
+        lock (_gate)
+        {
+            if (_disposed || !_rules.Any(rule => rule.Enabled))
+                return;
+
+            DownloadFile[] files;
+            try
+            {
+                if (_observed is null)
+                {
+                    _observed = CreateBaseline();
+                    return;
+                }
+                files = ListFiles();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _observed = null;
+                return;
+            }
+
+            var current = new Dictionary<string, DownloadFile?>(PathComparer);
+            var moved = new List<MoveEntry>();
+            foreach (DownloadFile file in files)
+            {
+                if (_disposed)
+                    break;
+
+                if (!_observed.TryGetValue(file.Path, out DownloadFile? previous) || previous is not null && previous != file)
+                {
+                    current[file.Path] = file;
+                    continue;
+                }
+
+                if (previous is null)
+                {
+                    current[file.Path] = null;
+                    continue;
+                }
+
+                DownloadRule? rule = _rules.FirstOrDefault(rule => Matches(rule, file));
+                if (rule is null)
+                {
+                    current[file.Path] = null;
+                    continue;
+                }
+
+                string target = Path.Combine(rule.Destination, file.Name);
+                if (!Directory.Exists(rule.Destination) || File.Exists(target) || Directory.Exists(target))
+                {
+                    current[file.Path] = null;
+                    continue;
+                }
+
+                if (TryMove(file, target, out MoveEntry? move))
+                    moved.Add(move!);
+                else
+                    current[file.Path] = file;
+            }
+            _observed = current;
+            RememberMoves(moved);
+        }
+    }
+
+    /// <summary>Marks files already in Downloads so a new or edited rule skips them.</summary>
+    private Dictionary<string, DownloadFile?> CreateBaseline() =>
+        Directory.EnumerateFiles(Folder).ToDictionary(path => path, _ => (DownloadFile?)null, PathComparer);
+
+    /// <summary>Replaces the undo history when the operation successfully moves at least one file.</summary>
+    private void RememberMoves(List<MoveEntry> moved)
+    {
+        if (moved.Count > 0)
+            _lastMove = moved;
+    }
+
+    /// <summary>Checks the rule's enabled state, extension, and file name keyword.</summary>
+    private static bool Matches(DownloadRule rule, DownloadFile file) => rule.Enabled &&
+        (rule.Extension.Length == 0 || string.Equals(rule.Extension, Path.GetExtension(file.Name), StringComparison.OrdinalIgnoreCase)) &&
+        (rule.NameContains.Length == 0 || Path.GetFileNameWithoutExtension(file.Name).Contains(rule.NameContains, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Checks that the file is unchanged and can be opened exclusively before attempting a move without overwriting.</summary>
+    private static bool TryMove(DownloadFile file, string destination, out MoveEntry? move)
+    {
+        move = null;
+        try
+        {
+            if (ReadFile(file.Path) != file)
+                return false;
+
+            // A writer or downloader holding the file must finish before either kind of move.
+            using (File.Open(file.Path, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                if (ReadFile(file.Path) != file)
+                    return false;
+            }
+
+            File.Move(file.Path, destination, overwrite: false);
+            if (File.Exists(file.Path))
+                return false;
+
+            if (ReadFile(destination) is { } movedFile)
+                move = new MoveEntry(file.Path, movedFile);
+            else
+                move = new MoveEntry(file.Path, file with { Path = destination });
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Captures a file's size and modification time for stability checks, skipping temporary and special files.</summary>
+    private static DownloadFile? ReadFile(string path)
+    {
+        if (TemporaryExtensions.Contains(Path.GetExtension(path)))
+            return null;
+
+        var info = new FileInfo(path);
+        if (!info.Exists || (info.Attributes & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint)) != 0)
+            return null;
+
+        try
+        {
+            return new DownloadFile(path, info.Length, info.LastWriteTimeUtc);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Normalizes the rule's conditions and destination before the rule is stored or applied.</summary>
+    private DownloadRule ValidateRule(DownloadRule rule)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        string extension = rule.Extension?.Trim().TrimStart('.') ?? "";
+        string name = rule.NameContains?.Trim() ?? "";
+        if (rule.Id == Guid.Empty || (extension.Length == 0 && name.Length == 0) ||
+            extension.Contains('.') || extension.Any(char.IsWhiteSpace) ||
+            extension.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException("Invalid download rule.");
+
+        return rule with
+        {
+            Extension = extension.Length == 0 ? "" : "." + extension,
+            NameContains = name,
+            Destination = ValidateDestination(rule.Destination)
+        };
+    }
+
+    /// <summary>Resolves an absolute destination path and rejects the Downloads root as a move target.</summary>
+    private string ValidateDestination(string destination)
+    {
+        if (string.IsNullOrWhiteSpace(destination) || !Path.IsPathFullyQualified(destination))
+            throw new ArgumentException("Select a destination folder.", nameof(destination));
+
+        string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
+        if (PathComparer.Equals(Folder, fullPath))
+            throw new ArgumentException("Select a folder other than Downloads.", nameof(destination));
+        return fullPath;
+    }
+
+    /// <summary>Resolves the Windows Downloads known folder, with a fallback to the user profile.</summary>
+    private static string GetDownloadsFolder()
+    {
+        var downloadsId = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+        if (SHGetKnownFolderPath(in downloadsId, 0, IntPtr.Zero, out IntPtr path) == 0)
+        {
+            try
+            {
+                if (Marshal.PtrToStringUni(path) is { Length: > 0 } folder)
+                    return folder;
+            }
+            finally
+            {
+                Marshal.FreeCoTaskMem(path);
+            }
+        }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+
+    /// <summary>Requests the current path of a Windows known folder from the shell.</summary>
+    [LibraryImport("shell32.dll")]
+    private static partial int SHGetKnownFolderPath(in Guid folderId, uint flags, IntPtr token, out IntPtr path);
+
+    private sealed record MoveEntry(string Source, DownloadFile Destination);
+}

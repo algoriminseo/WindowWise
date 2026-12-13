@@ -34,6 +34,11 @@ internal static class Program
             AccountChecks.Run(args.FirstOrDefault(arg => arg != "--account-only"));
             return;
         }
+        if (args.Contains("--downloads-only"))
+        {
+            DownloadChecks.Run();
+            return;
+        }
         var view = new RemoteFileSharingView();
         var language = (ComboBox)view.FindName("LanguageBox");
         var room = (TextBox)view.FindName("RoomBox");

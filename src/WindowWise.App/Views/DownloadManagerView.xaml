@@ -1,0 +1,172 @@
+<UserControl x:Class="WindowWise.Views.DownloadManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WindowWise.Localization"
+             Foreground="{StaticResource TextBrush}"
+             Language="{Binding Culture.IetfLanguageTag, Source={x:Static loc:AppText.Current}, ConverterCulture=en-US}">
+    <UserControl.Resources>
+        <Style TargetType="TextBox" BasedOn="{StaticResource TextInputStyle}" />
+        <Style x:Key="DownloadListStyle" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="RowSurface" Background="Transparent" CornerRadius="5">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="RowSurface" Property="Background" Value="{StaticResource AccentSurfaceBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="RowSurface" Property="Background" Value="{StaticResource PrimaryFillBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="30,24" Style="{StaticResource PageTransitionStyle}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="310" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,16">
+            <TextBlock FontSize="26" FontWeight="SemiBold" Text="{loc:T Download.Manager}" />
+            <TextBlock x:Name="SourceFolderText" Margin="0,6,0,0" Foreground="{StaticResource MutedTextBrush}"
+                       TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock FontSize="16" FontWeight="SemiBold" Text="{loc:T Download.Inbox}" />
+                <ListBox x:Name="FileList" Grid.Row="1" Margin="0,10" SelectionMode="Extended"
+                         SelectionChanged="FileList_SelectionChanged" Style="{StaticResource DownloadListStyle}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="7,5" ToolTip="{Binding Path}">
+                                <TextBlock Foreground="{StaticResource TextBrush}" FontWeight="SemiBold"
+                                           Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="11"
+                                           Text="{Binding Modified, StringFormat='{}{0:g}'}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="InboxStatus" Grid.Row="1" Margin="6,26,6,6" HorizontalAlignment="Center"
+                           VerticalAlignment="Top" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" />
+                <WrapPanel Grid.Row="2">
+                    <Button x:Name="MoveButton" Margin="0,0,8,0" Click="Move_Click" IsEnabled="False"
+                            Style="{StaticResource PrimaryButtonStyle}" Content="{loc:T Download.MoveSelected}" />
+                    <Button x:Name="UndoButton" Click="Undo_Click" IsEnabled="False"
+                            Style="{StaticResource FeatureButtonStyle}" Content="{loc:T Download.Undo}" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardStyle}" Padding="16">
+            <Grid>
+                <Grid x:Name="RuleBrowser">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock FontSize="16" FontWeight="SemiBold" Text="{loc:T Download.Rules}" />
+                    <TextBlock Grid.Row="1" Margin="0,6,0,10" Foreground="{StaticResource MutedTextBrush}"
+                               Text="{loc:T Download.RulesHint}" TextWrapping="Wrap" />
+                    <ListBox x:Name="RuleList" Grid.Row="2" Style="{StaticResource DownloadListStyle}"
+                             SelectionChanged="RuleList_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="6,5" ToolTip="{Binding Destination}">
+                                    <TextBlock Text="{Binding Destination}" Foreground="{StaticResource TextBrush}"
+                                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Extension}" Foreground="{StaticResource MutedTextBrush}" />
+                                        <TextBlock Text="{Binding NameContains}" Margin="4,0,0,0"
+                                                   Foreground="{StaticResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock FontSize="11">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{loc:T Download.RulePaused}" />
+                                                <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Enabled}" Value="True">
+                                                        <Setter Property="Text" Value="{loc:T Download.RuleActive}" />
+                                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <WrapPanel Grid.Row="3" Margin="0,8,0,0">
+                        <Button x:Name="AddRuleButton" Margin="0,0,6,0" Click="AddRule_Click"
+                                Style="{StaticResource PrimaryButtonStyle}" Content="{loc:T Download.AddRule}" />
+                        <Button x:Name="EditRuleButton" Margin="0,0,6,0" Click="EditRule_Click" IsEnabled="False"
+                                Style="{StaticResource FeatureButtonStyle}" Content="{loc:T Download.EditRule}" />
+                        <Button x:Name="DeleteRuleButton" Click="DeleteRule_Click" IsEnabled="False"
+                                Style="{StaticResource FeatureButtonStyle}" Content="{loc:T Download.DeleteRule}" />
+                    </WrapPanel>
+                </Grid>
+
+                <ScrollViewer x:Name="RuleEditor" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock x:Name="RuleEditorTitle" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Margin="0,10,0,4" Text="{loc:T Download.Extension}" />
+                        <TextBox x:Name="ExtensionBox" AutomationProperties.Name="{loc:T Download.Extension}" />
+                        <TextBlock Margin="0,10,0,4" Text="{loc:T Download.NameContains}" />
+                        <TextBox x:Name="NameBox" AutomationProperties.Name="{loc:T Download.NameContains}" />
+                        <TextBlock Margin="0,10,0,0" Text="{loc:T Download.CriteriaHint}"
+                                   Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" />
+                        <Button Margin="0,10,0,4" HorizontalAlignment="Left" Click="ChooseDestination_Click"
+                                Style="{StaticResource FeatureButtonStyle}" Content="{loc:T Download.ChooseFolder}" />
+                        <TextBlock x:Name="DestinationText" Foreground="{StaticResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <CheckBox x:Name="EnabledBox" Margin="0,12,0,12" Content="{loc:T Download.EnableRule}" />
+                        <WrapPanel>
+                            <Button Margin="0,0,8,0" Click="SaveRule_Click" Style="{StaticResource PrimaryButtonStyle}"
+                                    Content="{loc:T Download.SaveRule}" />
+                            <Button Click="CancelRule_Click" Style="{StaticResource FeatureButtonStyle}"
+                                    Content="{loc:T Common.Cancel}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+        <TextBlock x:Name="Feedback" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,0,0" TextWrapping="Wrap"
+                   Foreground="{StaticResource MutedTextBrush}" />
+    </Grid>
+</UserControl>

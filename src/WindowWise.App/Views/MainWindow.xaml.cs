@@ -11,6 +11,8 @@ public partial class MainWindow : Window
     private readonly ClipboardHistoryService _clipboardHistoryService;
     private readonly ClipboardMonitorService _clipboardMonitorService;
     private readonly SmartClipboardView _smartClipboardView;
+    private readonly DownloadOrganizer _downloadOrganizer = new();
+    private DownloadManagerView? _downloadManagerView;
     private readonly AudioManagerViewModel _audioManagerViewModel;
     private readonly RecentActivityService _recentActivityService;
     private DropView? _dropView;
@@ -42,6 +44,7 @@ public partial class MainWindow : Window
         SourceInitialized += MainWindow_SourceInitialized;
         Closing += MainWindow_Closing;
         ShowOverview();
+        _downloadOrganizer.Start();
     }
 
     public void ShowSmartClipboard()
@@ -73,7 +76,7 @@ public partial class MainWindow : Window
         var defaultStyle = (Style)FindResource("NavigationButtonStyle");
         var activeStyle = (Style)FindResource("PrimaryNavigationButtonStyle");
 
-        foreach (var button in new[] { OverviewButton, SmartClipboardButton, AudioManagerButton, FileSharingButton })
+        foreach (var button in new[] { OverviewButton, SmartClipboardButton, AudioManagerButton, DownloadManagerButton, FileSharingButton })
         {
             button.Style = defaultStyle;
         }
@@ -82,6 +85,7 @@ public partial class MainWindow : Window
         UiText.SetText(PageTitleText, activeButton == OverviewButton ? "Overview"
             : activeButton == SmartClipboardButton ? "Smart Clipboard"
             : activeButton == AudioManagerButton ? "Audio Manager"
+            : activeButton == DownloadManagerButton ? "Smart Download File Manager"
             : "WindowWise Drop");
     }
     public void ShowAudioManager()
@@ -89,6 +93,16 @@ public partial class MainWindow : Window
         MainContent.Content = new AudioManagerView(_audioManagerViewModel);
         SetActiveNavigation(AudioManagerButton);
     }
+
+    /// <summary>Opens the download manager and reuses its current view when returning from another page.</summary>
+    public void ShowDownloadManager()
+    {
+        MainContent.Content = _downloadManagerView ??= new DownloadManagerView(_downloadOrganizer);
+        SetActiveNavigation(DownloadManagerButton);
+    }
+
+    /// <summary>Navigates to the download manager from the workspace sidebar.</summary>
+    private void DownloadManagerButton_Click(object sender, RoutedEventArgs e) => ShowDownloadManager();
 
     public void ShowFileSharing()
     {
@@ -184,6 +198,7 @@ public partial class MainWindow : Window
         }
 
         _clipboardMonitorService.Dispose();
+        _downloadOrganizer.Dispose();
     }
 
 
