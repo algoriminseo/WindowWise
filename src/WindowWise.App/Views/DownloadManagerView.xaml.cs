@@ -14,15 +14,16 @@ public partial class DownloadManagerView : UserControl
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private DownloadFile[] _files = [];
     private Guid? _editingRuleId;
-    private string _destination = "";
     private bool _busy;
     private bool _refreshing;
+    private bool _syncingSelectAll;
 
     /// <summary>Initializes the downloads and rules panels and refreshes them while the page is open.</summary>
     public DownloadManagerView(DownloadOrganizer organizer)
     {
         _organizer = organizer;
         InitializeComponent();
+        FileList.ItemContainerGenerator.ItemsChanged += (_, _) => UpdateFileSelection();
         SourceFolderText.Text = organizer.Folder;
         SourceFolderText.ToolTip = organizer.Folder;
         AddRuleButton.IsEnabled = !organizer.RulesUnavailable;
@@ -89,13 +90,47 @@ public partial class DownloadManagerView : UserControl
         RuleList.SelectedItem = rules.FirstOrDefault(rule => rule.Id == selected);
     }
 
-    /// <summary>Enables the move action when at least one file is selected.</summary>
-    private void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        MoveButton.IsEnabled = !_busy && FileList.SelectedItems.Count > 0;
+    /// <summary>Updates the toolbar when the selection changes.</summary>
+    private void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateFileSelection();
 
-    /// <summary>Enables editing and deletion when a rule is selected.</summary>
-    private void RuleList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        EditRuleButton.IsEnabled = DeleteRuleButton.IsEnabled = !_busy && RuleList.SelectedItem is DownloadRule;
+    /// <summary>Selects every displayed file, or clears the selection when all files are already selected.</summary>
+    private void SelectAllFiles_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_syncingSelectAll || _busy || FileList.Items.Count == 0)
+            return;
+
+        if (FileList.SelectedItems.Count == FileList.Items.Count)
+            FileList.UnselectAll();
+        else
+            FileList.SelectAll();
+    }
+
+    /// <summary>Reflects empty, partial, and full selections in the header checkbox.</summary>
+    private void UpdateFileSelection()
+    {
+        int selected = FileList.SelectedItems.Count;
+        int total = FileList.Items.Count;
+        MoveButton.IsEnabled = !_busy && selected > 0;
+        SelectAllFiles.IsEnabled = !_busy && total > 0;
+
+        _syncingSelectAll = true;
+        try
+        {
+            SelectAllFiles.IsChecked = selected == 0 ? false : selected == total ? true : null;
+        }
+        finally
+        {
+            _syncingSelectAll = false;
+        }
+    }
+
+    /// <summary>Enables the available actions when a rule is selected.</summary>
+    private void RuleList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        DownloadRule? rule = RuleList.SelectedItem as DownloadRule;
+        EditRuleButton.IsEnabled = DeleteRuleButton.IsEnabled = !_busy && rule is not null;
+        ApplyRuleButton.IsEnabled = !_busy && rule is { NameContains.Length: > 0 };
+    }
 
     /// <summary>Lets the user select an existing destination folder or create a new one.</summary>
     private string? ChooseFolder(string initialDirectory)
@@ -115,11 +150,38 @@ public partial class DownloadManagerView : UserControl
         if (files.Length == 0 || ChooseFolder(_organizer.Folder) is not { } destination)
             return;
 
-        await RunAsync(() =>
+        await MoveWithFeedbackAsync(files, destination);
+    }
+
+    /// <summary>Moves a batch and reports how many files were moved or skipped.</summary>
+    private Task<bool> MoveWithFeedbackAsync(DownloadFile[] files, string destination) => RunAsync(() =>
+    {
+        DownloadMoveResult result = _organizer.MoveFiles(files, destination);
+        return new LocalizedMessage("Moved {0} · Skipped {1}", result.Moved, result.Skipped);
+    });
+
+    /// <summary>Previews and confirms a one-time application of the selected rule to existing files.</summary>
+    private async void ApplyRule_Click(object sender, RoutedEventArgs e)
+    {
+        if (RuleList.SelectedItem is not DownloadRule { NameContains.Length: > 0 } rule)
+            return;
+
+        DownloadFile[] files = [];
+        bool ready = await RunAsync(() =>
         {
-            DownloadMoveResult result = _organizer.MoveFiles(files, destination);
-            return new LocalizedMessage("Moved {0} · Skipped {1}", result.Moved, result.Skipped);
+            files = _organizer.PreviewRule(rule);
+            return files.Length == 0
+                ? "No existing downloads match this rule."
+                : new LocalizedMessage("Matching files: {0}", files.Length);
         });
+        if (!ready || files.Length == 0 ||
+            MessageBox.Show(Window.GetWindow(this),
+                UiText.Text("Move {0} matching files to {1}?", files.Length, rule.Destination),
+                UiText.Text("Apply to existing files"), MessageBoxButton.YesNo, MessageBoxImage.Question,
+                MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+
+        await MoveWithFeedbackAsync(files, rule.Destination);
     }
 
     /// <summary>Restores the latest successful move and reports how many files were restored or skipped.</summary>
@@ -129,7 +191,7 @@ public partial class DownloadManagerView : UserControl
         return new LocalizedMessage("Restored {0} · Skipped {1}", result.Moved, result.Skipped);
     });
 
-    /// <summary>Opens the editor with a new, paused rule.</summary>
+    /// <summary>Opens the editor with a new rule enabled for future downloads.</summary>
     private void AddRule_Click(object sender, RoutedEventArgs e) => OpenEditor(null);
 
     /// <summary>Opens the editor with the conditions and destination of the selected rule.</summary>
@@ -139,33 +201,31 @@ public partial class DownloadManagerView : UserControl
             OpenEditor(rule);
     }
 
-    /// <summary>Populates the editor for a new or existing rule and focuses the extension field.</summary>
+    /// <summary>Populates the editor for a new or existing rule and focuses the file name field.</summary>
     private void OpenEditor(DownloadRule? rule)
     {
         _editingRuleId = rule?.Id;
-        ExtensionBox.Text = rule?.Extension ?? "";
         NameBox.Text = rule?.NameContains ?? "";
-        SetDestination(rule?.Destination ?? "");
-        EnabledBox.IsChecked = rule?.Enabled ?? false;
+        ShowDestination(rule?.Destination ?? "");
+        EnabledBox.IsChecked = rule?.Enabled ?? true;
         UiText.SetText(RuleEditorTitle, rule is null ? "Add rule" : "Edit rule");
         RuleBrowser.Visibility = Visibility.Collapsed;
         RuleEditor.Visibility = Visibility.Visible;
-        ExtensionBox.Focus();
+        NameBox.Focus();
     }
 
     /// <summary>Updates the draft rule's destination using the folder picker.</summary>
     private void ChooseDestination_Click(object sender, RoutedEventArgs e)
     {
-        if (ChooseFolder(_destination) is { } destination)
-            SetDestination(destination);
+        if (ChooseFolder(DestinationPathText.Text) is { } destination)
+            ShowDestination(destination);
     }
 
-    /// <summary>Keeps the destination shown in the editor in sync with the draft rule.</summary>
-    private void SetDestination(string value)
+    /// <summary>Displays the selected folder path only when a destination has been chosen.</summary>
+    private void ShowDestination(string path)
     {
-        _destination = value;
-        DestinationText.Text = value;
-        DestinationText.ToolTip = value;
+        DestinationPathText.Text = path;
+        DestinationPathText.Visibility = path.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Returns to the rules list after saving or canceling an edit.</summary>
@@ -181,12 +241,12 @@ public partial class DownloadManagerView : UserControl
     /// <summary>Saves the draft and selects the saved rule in the list.</summary>
     private async void SaveRule_Click(object sender, RoutedEventArgs e)
     {
-        var rule = new DownloadRule(_editingRuleId ?? Guid.NewGuid(), ExtensionBox.Text, NameBox.Text,
-            _destination, EnabledBox.IsChecked == true);
+        var rule = new DownloadRule(_editingRuleId ?? Guid.NewGuid(), NameBox.Text,
+            DestinationPathText.Text, EnabledBox.IsChecked == true);
         if (await RunAsync(() =>
             {
                 _organizer.SaveRule(rule);
-                return "Automatic move rule saved.";
+                return rule.Enabled ? "Rule saved. It will move new matching downloads." : "Rule saved and paused.";
             }))
         {
             await RefreshRulesAsync(rule.Id);
@@ -226,8 +286,13 @@ public partial class DownloadManagerView : UserControl
         catch (ArgumentException)
         {
             UiText.SetText(Feedback, RuleEditor.Visibility == Visibility.Visible
-                ? "Enter a file extension or name keyword and choose a folder outside the Downloads inbox."
+                ? "Enter part of the file name and choose a destination other than Downloads."
                 : "Choose a folder other than the Downloads inbox.");
+            return false;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            UiText.SetText(Feedback, "The folder is unavailable. Choose an existing folder and try again.");
             return false;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -239,6 +304,7 @@ public partial class DownloadManagerView : UserControl
         {
             IsEnabled = true;
             _busy = false;
+            UpdateFileSelection();
             await RefreshAsync();
         }
     }

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace WindowWise.Services;
 
-public sealed record DownloadRule(Guid Id, string Extension, string NameContains, string Destination, bool Enabled);
+public sealed record DownloadRule(Guid Id, string NameContains, string Destination, bool Enabled);
 
 public sealed record DownloadFile(string Path, long Length, DateTime LastWriteTimeUtc)
 {
@@ -38,7 +38,7 @@ public sealed partial class DownloadOrganizer : IDisposable
         try
         {
             using FileStream stream = File.OpenRead(_rulesPath);
-            _rules = (JsonSerializer.Deserialize<DownloadRule[]>(stream) ?? []).Select(ValidateRule).ToArray();
+            _rules = (JsonSerializer.Deserialize<SavedRule[]>(stream) ?? []).Select(ReadSavedRule).ToArray();
             if (_rules.Select(rule => rule.Id).Distinct().Count() != _rules.Length)
                 throw new InvalidDataException();
         }
@@ -105,7 +105,11 @@ public sealed partial class DownloadOrganizer : IDisposable
     /// <summary>Adds a rule or updates it without changing its position in the matching order.</summary>
     public void SaveRule(DownloadRule rule)
     {
-        rule = ValidateRule(rule);
+        rule = NormalizeRule(rule);
+        if (rule.NameContains.Length == 0)
+            throw new ArgumentException("Enter part of the file name.", nameof(rule));
+        if (rule.Enabled && !Directory.Exists(rule.Destination))
+            throw new DirectoryNotFoundException("The destination folder is unavailable.");
         lock (_gate)
         {
             var updated = _rules.ToList();
@@ -117,6 +121,9 @@ public sealed partial class DownloadOrganizer : IDisposable
             SaveRules(updated.ToArray());
         }
     }
+
+    /// <summary>Returns the existing files that match the selected rule for a one-time move.</summary>
+    public DownloadFile[] PreviewRule(DownloadRule rule) => ListFiles().Where(file => Matches(rule, file)).ToArray();
 
     /// <summary>Removes the rule with the given ID and persists the updated list.</summary>
     public void DeleteRule(Guid id)
@@ -164,6 +171,8 @@ public sealed partial class DownloadOrganizer : IDisposable
     public DownloadMoveResult MoveFiles(IReadOnlyList<DownloadFile> files, string destination)
     {
         destination = ValidateDestination(destination);
+        if (!Directory.Exists(destination))
+            throw new DirectoryNotFoundException("The destination folder is unavailable.");
         lock (_gate)
         {
             var moved = new List<MoveEntry>();
@@ -246,7 +255,7 @@ public sealed partial class DownloadOrganizer : IDisposable
                     continue;
                 }
 
-                DownloadRule? rule = _rules.FirstOrDefault(rule => Matches(rule, file));
+                DownloadRule? rule = _rules.FirstOrDefault(rule => rule.Enabled && Matches(rule, file));
                 if (rule is null)
                 {
                     current[file.Path] = null;
@@ -281,10 +290,9 @@ public sealed partial class DownloadOrganizer : IDisposable
             _lastMove = moved;
     }
 
-    /// <summary>Checks the rule's enabled state, extension, and file name keyword.</summary>
-    private static bool Matches(DownloadRule rule, DownloadFile file) => rule.Enabled &&
-        (rule.Extension.Length == 0 || string.Equals(rule.Extension, Path.GetExtension(file.Name), StringComparison.OrdinalIgnoreCase)) &&
-        (rule.NameContains.Length == 0 || Path.GetFileNameWithoutExtension(file.Name).Contains(rule.NameContains, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Matches part of the file name without using the extension or letter case.</summary>
+    private static bool Matches(DownloadRule rule, DownloadFile file) => rule.NameContains.Length > 0 &&
+        Path.GetFileNameWithoutExtension(file.Name).Contains(rule.NameContains, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Checks that the file is unchanged and can be opened exclusively before attempting a move without overwriting.</summary>
     private static bool TryMove(DownloadFile file, string destination, out MoveEntry? move)
@@ -338,21 +346,27 @@ public sealed partial class DownloadOrganizer : IDisposable
         }
     }
 
-    /// <summary>Normalizes the rule's conditions and destination before the rule is stored or applied.</summary>
-    private DownloadRule ValidateRule(DownloadRule rule)
+    /// <summary>Reads a saved rule and pauses legacy extension filters until the user reviews the name condition.</summary>
+    private DownloadRule ReadSavedRule(SavedRule saved)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        DownloadRule rule = NormalizeRule(new DownloadRule(saved.Id, saved.NameContains, saved.Destination, saved.Enabled));
+        return rule with
+        {
+            Enabled = rule.Enabled && rule.NameContains.Length > 0 && string.IsNullOrWhiteSpace(saved.Extension)
+        };
+    }
+
+    /// <summary>Trims the name condition and validates the rule ID and destination.</summary>
+    private DownloadRule NormalizeRule(DownloadRule rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
-        string extension = rule.Extension?.Trim().TrimStart('.') ?? "";
-        string name = rule.NameContains?.Trim() ?? "";
-        if (rule.Id == Guid.Empty || (extension.Length == 0 && name.Length == 0) ||
-            extension.Contains('.') || extension.Any(char.IsWhiteSpace) ||
-            extension.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        if (rule.Id == Guid.Empty)
             throw new ArgumentException("Invalid download rule.");
 
         return rule with
         {
-            Extension = extension.Length == 0 ? "" : "." + extension,
-            NameContains = name,
+            NameContains = rule.NameContains?.Trim() ?? "",
             Destination = ValidateDestination(rule.Destination)
         };
     }
@@ -393,4 +407,5 @@ public sealed partial class DownloadOrganizer : IDisposable
     private static partial int SHGetKnownFolderPath(in Guid folderId, uint flags, IntPtr token, out IntPtr path);
 
     private sealed record MoveEntry(string Source, DownloadFile Destination);
+    private sealed record SavedRule(Guid Id, string NameContains, string Destination, bool Enabled, string? Extension = null);
 }

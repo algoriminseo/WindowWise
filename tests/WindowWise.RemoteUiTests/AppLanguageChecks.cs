@@ -67,6 +67,7 @@ internal static class AppLanguageChecks
         var newSelector = new LanguageSelector();
         Check(((ComboBox)newSelector.FindName("LanguageBox")).SelectedIndex == 0 && language.Language == "ko", "A newly opened selector inherits Korean without resetting the app");
         Check(Texts(overview).Contains("기능 바로가기"), "The existing overview switches to Korean");
+        Check(Texts(overview).Contains("다운로드 관리자 열기"), "The Overview download manager action switches to Korean");
         Check((string)((Button)drop.FindName("LocalSharingButton")).Content == "로컬 파일 공유 열기", "Sharing mode selection switches to Korean");
         Check(Texts(clipboard).Contains("스마트 클립보드") && Texts(audio).Contains("오디오 관리"), "Clipboard and audio pages switch to Korean");
         Check(Texts(settings.Content as DependencyObject ?? settings).Contains("계정 설정") && Texts(login.Content as DependencyObject ?? login).Contains("로그인하고 파일 공유하기"), "Account and login windows switch to Korean");
@@ -109,6 +110,7 @@ internal static class AppLanguageChecks
         ((ComboBox)remote.FindName("LanguageBox")).SelectedIndex = 1;
         Drain();
         Check(language.Language == "en" && selection.SelectedIndex == 1 && Texts(overview).Contains("Your tools"), "Drop's language selector also updates the rest of the app");
+        Check(Texts(overview).Contains("Open download manager"), "The Overview download manager action switches back to English");
         Check(((TextBlock)local.FindName("StatusText")).Text.StartsWith("Downloaded 3 file(s)", StringComparison.Ordinal), "Existing formatted status switches back to English");
         if (previewDirectory is not null) Render(overview, previewDirectory, "overview-en.png");
         local.ShutdownAsync().GetAwaiter().GetResult();

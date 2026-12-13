@@ -329,11 +329,12 @@
     </Style>
     <Style x:Key="VerticalScrollBarStyle" TargetType="ScrollBar">
         <Setter Property="Width" Value="3" /><Setter Property="Margin" Value="4,0,2,0" />
+        <Setter Property="Foreground" Value="{StaticResource BorderBrush}" />
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
             <Track x:Name="PART_Track" IsDirectionReversed="True">
                 <Track.DecreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" /></Track.DecreaseRepeatButton>
-                <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
-                    <Border Background="{StaticResource BorderBrush}" CornerRadius="1.5" />
+                <Track.Thumb><Thumb Background="{TemplateBinding Foreground}"><Thumb.Template><ControlTemplate TargetType="Thumb">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="1.5" />
                 </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
                 <Track.IncreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0" /></Track.IncreaseRepeatButton>
             </Track>

@@ -28,6 +28,10 @@
                         Description="{loc:T Common.ChooseAnOutputDeviceAdjustVolumeAnd}"
                         ActionText="{loc:T Common.OpenAudioManager}" IconData="{StaticResource AudioIconGeometry}"
                         ActionClick="AudioManagerCard_ActionClick" />
+                    <controls:FeatureCard Title="{loc:T Download.Navigation}"
+                        Description="{loc:T Download.OverviewDescription}" ActionText="{loc:T Download.OpenManager}"
+                        IconData="M12,3 V14 M8,10 L12,14 L16,10 M4,15 V20 H20 V15"
+                        ActionClick="DownloadManagerCard_ActionClick" />
                     <controls:FeatureCard Title="WindowWise Drop"
                         Description="{loc:T Common.SendFilesNearbyOrConnectOverThe}"
                         ActionText="{loc:T Common.OpenFileSharing}"

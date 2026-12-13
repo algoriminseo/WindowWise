@@ -110,6 +110,13 @@ public partial class OverviewView : UserControl
         }
     }
 
+    /// <summary>Opens the Download Manager from the Overview tools list.</summary>
+    private void DownloadManagerCard_ActionClick(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is MainWindow mainWindow)
+            mainWindow.ShowDownloadManager();
+    }
+
     private void FileSharingCard_ActionClick(object sender, RoutedEventArgs e)
     {
         if (Window.GetWindow(this) is MainWindow mainWindow)
