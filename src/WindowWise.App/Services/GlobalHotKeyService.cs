@@ -4,11 +4,62 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using WindowWise.Models;
 
 namespace WindowWise.Services;
 
+public interface IPresetHotKeyService
+{
+    bool RegisterPresetHotKey(int registrationId, ModifierKeys modifiers, Key key, Action action);
+    void UnregisterAllPresetHotKeys();
+}
 
-public sealed class GlobalHotKeyService : IDisposable
+public static class PresetHotKeyBinder
+{
+    public const int MaxPresetHotKeys = 9;
+
+    private static readonly Key[] NumberKeys =
+    [
+        Key.D1,
+        Key.D2,
+        Key.D3,
+        Key.D4,
+        Key.D5,
+        Key.D6,
+        Key.D7,
+        Key.D8,
+        Key.D9
+    ];
+
+    public static void Refresh(
+        IPresetHotKeyService hotKeyService,
+        IEnumerable<PresetInfo> presets,
+        Action<int> applyPreset)
+    {
+        ArgumentNullException.ThrowIfNull(hotKeyService);
+        ArgumentNullException.ThrowIfNull(presets);
+        ArgumentNullException.ThrowIfNull(applyPreset);
+
+        hotKeyService.UnregisterAllPresetHotKeys();
+
+        int slot = 1;
+        foreach (PresetInfo preset in presets)
+        {
+            if (slot > MaxPresetHotKeys)
+                break;
+
+            int presetId = preset.Id;
+            hotKeyService.RegisterPresetHotKey(
+                slot,
+                ModifierKeys.Control | ModifierKeys.Alt,
+                NumberKeys[slot - 1],
+                () => applyPreset(presetId));
+            slot++;
+        }
+    }
+}
+
+public sealed class GlobalHotKeyService : IPresetHotKeyService, IDisposable
 {
     private const uint ModNoRepeat = 0x4000;
 
@@ -63,11 +114,7 @@ public sealed class GlobalHotKeyService : IDisposable
     public bool RegisterPresetHotKey(int registrationId, ModifierKeys modifiers, Key key, Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
-
-        if (_disposed)
-        {
-            throw new ObjectDisposedException(nameof(GlobalHotKeyService));
-        }
+        ObjectDisposedException.ThrowIf(_disposed, this);
 
         if (_actions.ContainsKey(registrationId))
         {
@@ -102,6 +149,16 @@ public sealed class GlobalHotKeyService : IDisposable
         UnregisterHotKey(_windowHandle, registrationId);
     }
 
+    public void UnregisterAllPresetHotKeys()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        foreach (int registrationId in new List<int>(_actions.Keys))
+        {
+            UnregisterPresetHotKey(registrationId);
+        }
+    }
+
     private IntPtr ProcessWindowMessage(
         IntPtr windowHandle,
         int message,
@@ -132,12 +189,9 @@ public sealed class GlobalHotKeyService : IDisposable
             return;
         }
 
-        foreach (int presetId in new List<int>(_actions.Keys))
-        {
-            UnregisterPresetHotKey(presetId);
-        }
-
+        UnregisterAllPresetHotKeys();
         _messageSource.RemoveHook(ProcessWindowMessage);
+        _messageSource.Dispose();
 
         _disposed = true;
         GC.SuppressFinalize(this);

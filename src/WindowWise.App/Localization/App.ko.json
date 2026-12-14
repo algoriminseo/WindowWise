@@ -172,6 +172,7 @@
   "Common.Mute": "음소거",
   "Common.Unmute": "음소거 해제",
   "Common.Muted": "음소거됨",
+  "Common.PresetHotKeyTooltip": "이 프리셋을 바로 적용하는 전역 단축키",
   "Common.MonitoringActive": "클립보드 감지 중",
   "Common.MonitoringInactive": "클립보드 감지 중지됨",
   "Common.RepeatedCopiesMoveBackToTheTop": "같은 항목을 다시 복사하면 중복으로 저장하지 않고 맨 위로 이동합니다.",

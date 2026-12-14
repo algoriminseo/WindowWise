@@ -172,6 +172,7 @@
   "Common.Mute": "Mute",
   "Common.Unmute": "Unmute",
   "Common.Muted": "Muted",
+  "Common.PresetHotKeyTooltip": "Global shortcut to apply this preset",
   "Common.MonitoringActive": "Monitoring active",
   "Common.MonitoringInactive": "Monitoring inactive",
   "Common.RepeatedCopiesMoveBackToTheTop": "Repeated copies move back to the top instead of creating duplicates.",
