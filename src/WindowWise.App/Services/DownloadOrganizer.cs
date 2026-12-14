@@ -14,6 +14,11 @@ public sealed record DownloadFile(string Path, long Length, DateTime LastWriteTi
 
 public readonly record struct DownloadMoveResult(int Moved, int Skipped);
 
+public readonly record struct DownloadMoveProgress(int Processed, int Total, int Moved)
+{
+    public int Skipped => Processed - Moved;
+}
+
 public sealed partial class DownloadOrganizer : IDisposable
 {
     private static readonly HashSet<string> TemporaryExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -54,6 +59,7 @@ public sealed partial class DownloadOrganizer : IDisposable
 
     public string Folder { get; }
     public bool RulesUnavailable { get; }
+    public event EventHandler<DownloadMoveProgress>? AutomaticMoveProgressChanged;
 
     /// <summary>Starts the background scans that check Downloads for files eligible to move.</summary>
     public void Start()
@@ -167,8 +173,9 @@ public sealed partial class DownloadOrganizer : IDisposable
         _observed = baseline;
     }
 
-    /// <summary>Moves the selected Downloads files to one folder and records successful moves for undo.</summary>
-    public DownloadMoveResult MoveFiles(IReadOnlyList<DownloadFile> files, string destination)
+    /// <summary>Moves a batch, reports each completed attempt, and records successful moves for undo.</summary>
+    public DownloadMoveResult MoveFiles(IReadOnlyList<DownloadFile> files, string destination,
+        IProgress<DownloadMoveProgress>? progress = null)
     {
         destination = ValidateDestination(destination);
         if (!Directory.Exists(destination))
@@ -176,11 +183,13 @@ public sealed partial class DownloadOrganizer : IDisposable
         lock (_gate)
         {
             var moved = new List<MoveEntry>();
+            int processed = 0;
             foreach (DownloadFile file in files)
             {
                 if (PathComparer.Equals(Path.GetDirectoryName(file.Path), Folder) &&
                     TryMove(file, Path.Combine(destination, file.Name), out MoveEntry? move))
                     moved.Add(move!);
+                progress?.Report(new DownloadMoveProgress(++processed, files.Count, moved.Count));
             }
             RememberMoves(moved);
             return new DownloadMoveResult(moved.Count, files.Count - moved.Count);
@@ -237,7 +246,7 @@ public sealed partial class DownloadOrganizer : IDisposable
             }
 
             var current = new Dictionary<string, DownloadFile?>(PathComparer);
-            var moved = new List<MoveEntry>();
+            var pending = new List<(DownloadFile File, string Target)>();
             foreach (DownloadFile file in files)
             {
                 if (_disposed)
@@ -262,20 +271,41 @@ public sealed partial class DownloadOrganizer : IDisposable
                     continue;
                 }
 
-                string target = Path.Combine(rule.Destination, file.Name);
-                if (!Directory.Exists(rule.Destination) || File.Exists(target) || Directory.Exists(target))
+                if (!CanMove(file))
                 {
-                    current[file.Path] = null;
+                    current[file.Path] = file;
                     continue;
                 }
 
-                if (TryMove(file, target, out MoveEntry? move))
+                pending.Add((file, Path.Combine(rule.Destination, file.Name)));
+            }
+
+            var moved = new List<MoveEntry>();
+            int processed = 0;
+            int total = pending.Count;
+            if (total > 0 && !_disposed)
+                AutomaticMoveProgressChanged?.Invoke(this, new DownloadMoveProgress(0, total, 0));
+
+            foreach (var (file, target) in pending)
+            {
+                if (_disposed)
+                    break;
+
+                if (!Directory.Exists(Path.GetDirectoryName(target)) || File.Exists(target) || Directory.Exists(target))
+                    current[file.Path] = null;
+                else if (TryMove(file, target, out MoveEntry? move))
                     moved.Add(move!);
                 else
                     current[file.Path] = file;
+
+                processed++;
+                if (processed < total)
+                    AutomaticMoveProgressChanged?.Invoke(this, new DownloadMoveProgress(processed, total, moved.Count));
             }
             _observed = current;
             RememberMoves(moved);
+            if (total > 0 && processed == total)
+                AutomaticMoveProgressChanged?.Invoke(this, new DownloadMoveProgress(processed, total, moved.Count));
         }
     }
 
@@ -300,15 +330,8 @@ public sealed partial class DownloadOrganizer : IDisposable
         move = null;
         try
         {
-            if (ReadFile(file.Path) != file)
+            if (!CanMove(file))
                 return false;
-
-            // A writer or downloader holding the file must finish before either kind of move.
-            using (File.Open(file.Path, FileMode.Open, FileAccess.Read, FileShare.None))
-            {
-                if (ReadFile(file.Path) != file)
-                    return false;
-            }
 
             File.Move(file.Path, destination, overwrite: false);
             if (File.Exists(file.Path))
@@ -319,6 +342,23 @@ public sealed partial class DownloadOrganizer : IDisposable
             else
                 move = new MoveEntry(file.Path, file with { Path = destination });
             return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Checks that the file is unchanged and is no longer held by a writer.</summary>
+    private static bool CanMove(DownloadFile file)
+    {
+        try
+        {
+            if (ReadFile(file.Path) != file)
+                return false;
+
+            using FileStream stream = File.Open(file.Path, FileMode.Open, FileAccess.Read, FileShare.None);
+            return ReadFile(file.Path) == file;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

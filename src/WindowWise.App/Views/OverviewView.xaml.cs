@@ -1,60 +1,39 @@
-using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
-using WindowWise.Services;
 using System.Windows.Threading;
 
 
 namespace WindowWise.Views;
 
 /// <summary>
-/// Recent Local Activities, and real-local time header, Naviagte through clipboard, audio manager page
+/// Displays the local time and quick links to the workspace tools.
 /// </summary>
 public partial class OverviewView : UserControl
 {
-    private readonly RecentActivityService? _recentActivityService;
     private readonly DispatcherTimer _clockTimer = new()
     {
         Interval = TimeSpan.FromMinutes(1)
     };
 
+    /// <summary>Initializes the clock and updates it while the Overview is visible.</summary>
     public OverviewView()
     {
         InitializeComponent();
         Localization.AppText.Current.Track(this, static view => view.UpdateLocalTimeHeader());
         _clockTimer.Tick += ClockTimer_Tick;
         UpdateLocalTimeHeader();
-    }
-
-    public OverviewView(RecentActivityService recentActivityService)
-        : this()
-    {
-        _recentActivityService = recentActivityService;
-        ActivityList.ItemsSource = _recentActivityService.Items;
-        UpdateEmptyActivityState();
-
         Loaded += OverviewView_Loaded;
         Unloaded += OverviewView_Unloaded;
     }
 
     private void OverviewView_Loaded(object sender, RoutedEventArgs e)
     {
-        if (_recentActivityService?.Items is INotifyCollectionChanged activities)
-        {
-            activities.CollectionChanged += Activities_CollectionChanged;
-        }
-
         UpdateLocalTimeHeader();
-        UpdateEmptyActivityState();
         _clockTimer.Start();
     }
 
     private void OverviewView_Unloaded(object sender, RoutedEventArgs e)
     {
-        if (_recentActivityService?.Items is INotifyCollectionChanged activities)
-        {
-            activities.CollectionChanged -= Activities_CollectionChanged;
-        }
         _clockTimer.Stop();
     }
 
@@ -63,25 +42,12 @@ public partial class OverviewView : UserControl
         UpdateLocalTimeHeader();
     }
 
-
-    private void Activities_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-       Dispatcher.Invoke(UpdateEmptyActivityState);
-    }
-
     private void UpdateLocalTimeHeader()
     {
         DateTime now = DateTime.Now;
         GreetingText.Text = GetGreeting(now);
         HeaderStatusText.Text = now.ToString(Localization.AppText.Current.Language == "ko"
             ? "yyyy년 M월 d일 dddd · tt h:mm" : "dddd, MMMM d · h:mm tt", Localization.AppText.Current.Culture);
-    }
-
-    private void UpdateEmptyActivityState()
-    {
-        EmptyActivityText.Visibility = _recentActivityService?.Items.Count > 0
-            ? Visibility.Collapsed
-            : Visibility.Visible;
     }
 
     private static string GetGreeting(DateTime now)

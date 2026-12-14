@@ -26,9 +26,9 @@ internal static class AppLanguageChecks
         language.UsePreferences(preferences);
         var selector = new LanguageSelector();
         var selection = (ComboBox)selector.FindName("LanguageBox");
-        var activities = new RecentActivityService();
-        activities.Add("Clipboard item captured", "Notepad", RecentActivityKind.Clipboard);
-        var overview = new OverviewView(activities);
+        var overview = new OverviewView();
+        Check(overview.FindName("ActivityList") is null && !Texts(overview).Contains("Recent activity"),
+            "Overview has no recent activity section");
         var drop = new DropView();
         var local = new FileSharingView();
         var remote = new RemoteFileSharingView();
@@ -36,6 +36,7 @@ internal static class AppLanguageChecks
         var auth = new TestAccount();
         var settings = new AccountSettingsWindow(auth, new AccountPreferences(Path.ChangeExtension(preferences, ".account.json")));
         var login = new LoginWindow(auth);
+        var trayHint = new TrayCloseHintWindow();
         var account = new AccountMenu();
         account.Configure(auth, new AccountPreferences(Path.ChangeExtension(preferences, ".account.json")));
         var clipboard = LoadView("SmartClipboardView");
@@ -71,6 +72,8 @@ internal static class AppLanguageChecks
         Check((string)((Button)drop.FindName("LocalSharingButton")).Content == "로컬 파일 공유 열기", "Sharing mode selection switches to Korean");
         Check(Texts(clipboard).Contains("스마트 클립보드") && Texts(audio).Contains("오디오 관리"), "Clipboard and audio pages switch to Korean");
         Check(Texts(settings.Content as DependencyObject ?? settings).Contains("계정 설정") && Texts(login.Content as DependencyObject ?? login).Contains("로그인하고 파일 공유하기"), "Account and login windows switch to Korean");
+        Check(Texts((DependencyObject)trayHint.Content).Any(text => text.Contains("종료를 선택하세요", StringComparison.Ordinal)),
+            "The tray notice explains how to quit in Korean");
         Check((string)((MenuItem)((Button)account.FindName("AccountButton")).ContextMenu.Items[0]).Header == "계정 설정", "The account dropdown switches to Korean");
         Check(((TextBlock)account.FindName("AccountEmail")).Text == auth.Email, "The account email remains user data");
         Check(((TextBlock)local.FindName("StatusText")).Text == "파일 3개 다운로드 완료 · C:\\My files", "An existing formatted local status is translated without losing its arguments");
@@ -78,7 +81,7 @@ internal static class AppLanguageChecks
         Check((string)((Button)secondRemote.FindName("CreateRoomButton")).Content == "룸 만들기", "Every open remote window follows the common language");
         Check(room.Text == "partial-room-code" && server.Text == serverAddress && ReferenceEquals(fileList.SelectedItem, row), "Language changes preserve room inputs, file rows and selection");
         Check(((TextBox)audio.FindName("PresetNameInput")).Text == "My audio preset" && item.Content == userContent && category.Name == "My category", "Typed text and saved user content are not translated");
-        Check(activities.Items[0].LocalizedTitle == "클립보드 항목 저장됨" && activities.Items[0].RelativeTimeText == "방금" && protectedItem.DisplayContent == "[민감한 내용 차단됨]", "Recent activity and computed protection labels use the common language");
+        Check(protectedItem.DisplayContent == "[민감한 내용 차단됨]", "Computed protection labels use the common language");
         var restored = new AppText();
         restored.UsePreferences(preferences);
         Check(restored.Language == "ko", "The display language survives reloading the preference file");
@@ -97,7 +100,7 @@ internal static class AppLanguageChecks
         if (previewDirectory is not null)
         {
             var shell = LoadShell();
-            ((ContentControl)shell.FindName("MainContent")).Content = new OverviewView(activities);
+            ((ContentControl)shell.FindName("MainContent")).Content = new OverviewView();
             Check(Texts((DependencyObject)shell.Content).Contains("홈"), "Sidebar and shell labels use the common language");
             Render((FrameworkElement)shell.Content, previewDirectory, "shell-ko.png", 1240);
             ((ContentControl)shell.FindName("MainContent")).Content = null;
@@ -112,11 +115,14 @@ internal static class AppLanguageChecks
         Check(language.Language == "en" && selection.SelectedIndex == 1 && Texts(overview).Contains("Your tools"), "Drop's language selector also updates the rest of the app");
         Check(Texts(overview).Contains("Open download manager"), "The Overview download manager action switches back to English");
         Check(((TextBlock)local.FindName("StatusText")).Text.StartsWith("Downloaded 3 file(s)", StringComparison.Ordinal), "Existing formatted status switches back to English");
+        Check(Texts((DependencyObject)trayHint.Content).Any(text => text.Contains("choose Exit", StringComparison.Ordinal)),
+            "The tray notice explains how to quit in English");
         if (previewDirectory is not null) Render(overview, previewDirectory, "overview-en.png");
         local.ShutdownAsync().GetAwaiter().GetResult();
         remote.ShutdownAsync().GetAwaiter().GetResult();
         secondRemote.ShutdownAsync().GetAwaiter().GetResult();
         login.Close();
+        trayHint.Close();
         settings.Close();
         Console.WriteLine("PASS: Application-wide language checks completed.");
     }

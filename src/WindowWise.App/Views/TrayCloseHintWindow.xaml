@@ -1,0 +1,21 @@
+<Window x:Class="WindowWise.Views.TrayCloseHintWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:WindowWise.Localization"
+        Title="WindowWise" Icon="/WindowWise;component/Assets/WindowWiseIcon.ico"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Background="{StaticResource CanvasBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI Variable, Segoe UI, Malgun Gothic"
+        Language="{Binding Culture.IetfLanguageTag, Source={x:Static loc:AppText.Current}, ConverterCulture=en-US}">
+    <StackPanel Margin="24">
+        <TextBlock FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Text="{loc:T Tray.StaysRunning}" />
+        <TextBlock Margin="0,10,0,0" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap"
+                   Text="{loc:T Tray.CloseExplanation}" />
+        <StackPanel Margin="0,20,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button Margin="0,0,8,0" IsCancel="True" Style="{StaticResource FeatureButtonStyle}"
+                    Content="{loc:T Common.Cancel}" />
+            <Button IsDefault="True" Click="Hide_Click" Style="{StaticResource PrimaryButtonStyle}"
+                    Content="{loc:T Tray.HideWindow}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

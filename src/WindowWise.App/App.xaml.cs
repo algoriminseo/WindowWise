@@ -14,7 +14,6 @@ public partial class App : Application
 
     public ClipboardHistoryService ClipboardHistoryService { get; private set; } = null!;
     public ClipboardMonitorService ClipboardMonitorService { get; private set; } = null!;
-    public RecentActivityService RecentActivityService { get; private set; } = null!;
 
 
 
@@ -47,13 +46,11 @@ public partial class App : Application
         var clipboardHistoryRepository = new ClipboardHistoryRepository();
         var clipboardSourceContextService = new ClipboardSourceContextService();
         ClipboardHistoryService = new ClipboardHistoryService(clipboardHistoryRepository);
-        RecentActivityService = new RecentActivityService();
         ClipboardMonitorService = new ClipboardMonitorService(
             ClipboardHistoryService,
-            clipboardSourceContextService,
-            RecentActivityService);
+            clipboardSourceContextService);
 
-        _mainWindow = new MainWindow(AudioViewModel, ClipboardHistoryService, ClipboardMonitorService, RecentActivityService);
+        _mainWindow = new MainWindow(AudioViewModel, ClipboardHistoryService, ClipboardMonitorService);
         _trayIconService = new TrayIconService(ShowMainWindow, ExitApplication);
         _mainWindow.Show();
         _hotKeyService = new GlobalHotKeyService();

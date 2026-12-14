@@ -17,6 +17,8 @@ public partial class DownloadManagerView : UserControl
     private bool _busy;
     private bool _refreshing;
     private bool _syncingSelectAll;
+    private bool _showingAutomaticMove;
+    private TaskCompletionSource<bool>? _applyConfirmation;
 
     /// <summary>Initializes the downloads and rules panels and refreshes them while the page is open.</summary>
     public DownloadManagerView(DownloadOrganizer organizer)
@@ -32,6 +34,7 @@ public partial class DownloadManagerView : UserControl
         _refreshTimer.Tick += async (_, _) => await RefreshAsync();
         Loaded += async (_, _) =>
         {
+            _organizer.AutomaticMoveProgressChanged += Organizer_AutomaticMoveProgressChanged;
             await RefreshRulesAsync();
             if (!IsLoaded)
                 return;
@@ -39,7 +42,14 @@ public partial class DownloadManagerView : UserControl
             _refreshTimer.Start();
             await RefreshAsync();
         };
-        Unloaded += (_, _) => _refreshTimer.Stop();
+        Unloaded += (_, _) =>
+        {
+            _organizer.AutomaticMoveProgressChanged -= Organizer_AutomaticMoveProgressChanged;
+            _refreshTimer.Stop();
+            _applyConfirmation?.TrySetResult(false);
+            if (_showingAutomaticMove)
+                CloseApplyOverlay();
+        };
     }
 
     /// <summary>Refreshes the file list and undo state while preserving the selection when possible.</summary>
@@ -52,7 +62,7 @@ public partial class DownloadManagerView : UserControl
         try
         {
             var (files, canUndo) = await Task.Run(() => (_organizer.ListFiles(), _organizer.CanUndo));
-            if (!IsLoaded)
+            if (_busy || !IsLoaded)
                 return;
 
             if (!_files.SequenceEqual(files))
@@ -160,28 +170,171 @@ public partial class DownloadManagerView : UserControl
         return new LocalizedMessage("Moved {0} · Skipped {1}", result.Moved, result.Skipped);
     });
 
-    /// <summary>Previews and confirms a one-time application of the selected rule to existing files.</summary>
+    /// <summary>Previews, confirms, and tracks a one-time application of the selected rule.</summary>
     private async void ApplyRule_Click(object sender, RoutedEventArgs e)
     {
-        if (RuleList.SelectedItem is not DownloadRule { NameContains.Length: > 0 } rule)
+        if (_busy || RuleList.SelectedItem is not DownloadRule { NameContains.Length: > 0 } rule)
             return;
 
-        DownloadFile[] files = [];
-        bool ready = await RunAsync(() =>
+        var confirmation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _applyConfirmation = confirmation;
+        _busy = true;
+        OpenApplyOverlay("Apply to existing files");
+        ApplyProgressBar.IsIndeterminate = true;
+        UiText.SetText(ApplyStatus, "Checking for matching downloads…");
+        ApplyOverlay.Focus();
+
+        try
         {
-            files = _organizer.PreviewRule(rule);
-            return files.Length == 0
-                ? "No existing downloads match this rule."
-                : new LocalizedMessage("Matching files: {0}", files.Length);
-        });
-        if (!ready || files.Length == 0 ||
-            MessageBox.Show(Window.GetWindow(this),
-                UiText.Text("Move {0} matching files to {1}?", files.Length, rule.Destination),
-                UiText.Text("Apply to existing files"), MessageBoxButton.YesNo, MessageBoxImage.Question,
-                MessageBoxResult.No) != MessageBoxResult.Yes)
+            DownloadFile[] files = await Task.Run(() => _organizer.PreviewRule(rule));
+            if (confirmation.Task.IsCompleted)
+            {
+                CloseApplyOverlay();
+                return;
+            }
+            if (files.Length == 0)
+            {
+                ShowApplyResult("No existing downloads match this rule.");
+                return;
+            }
+
+            ApplyProgressBar.Visibility = Visibility.Collapsed;
+            UiText.SetText(ApplyStatus, new LocalizedMessage("Move {0} matching files to {1}?", files.Length, rule.Destination));
+            ApplyConfirmActions.Visibility = Visibility.Visible;
+            CancelApplyButton.Focus();
+            if (!await confirmation.Task)
+            {
+                CloseApplyOverlay();
+                return;
+            }
+
+            StartMoveProgress(files.Length);
+            ApplyOverlay.Focus();
+            var progress = new Progress<DownloadMoveProgress>(UpdateApplyProgress);
+            DownloadMoveResult result = await Task.Run(() => _organizer.MoveFiles(files, rule.Destination, progress));
+            ApplyProgressBar.Value = files.Length;
+            ShowApplyResult(new LocalizedMessage("Moved {0} · Skipped {1}", result.Moved, result.Skipped), showProgress: true);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            if (confirmation.Task.IsCompletedSuccessfully && !confirmation.Task.Result)
+                CloseApplyOverlay();
+            else
+                ShowApplyResult(OperationError(exception));
+        }
+        finally
+        {
+            _applyConfirmation = null;
+            _busy = false;
+            UpdateFileSelection();
+            await RefreshAsync();
+        }
+    }
+
+    /// <summary>Dispatches background move notifications to the UI thread.</summary>
+    private void Organizer_AutomaticMoveProgressChanged(object? sender, DownloadMoveProgress progress) =>
+        _ = Dispatcher.InvokeAsync(() => ShowAutomaticMoveProgress(progress));
+
+    /// <summary>Shows automatic move progress in the active page without interrupting a manual operation.</summary>
+    private void ShowAutomaticMoveProgress(DownloadMoveProgress progress)
+    {
+        if (!IsLoaded || (!IsVisible && !_showingAutomaticMove))
             return;
 
-        await MoveWithFeedbackAsync(files, rule.Destination);
+        if (progress.Processed == 0)
+        {
+            if (_busy || (ApplyOverlay.Visibility == Visibility.Visible && !_showingAutomaticMove))
+                return;
+
+            _showingAutomaticMove = true;
+            _busy = true;
+            OpenApplyOverlay("Automatic move");
+            StartMoveProgress(progress.Total);
+            if (Window.GetWindow(this)?.IsActive == true)
+                ApplyOverlay.Focus();
+            return;
+        }
+
+        if (!_showingAutomaticMove)
+            return;
+
+        UpdateApplyProgress(progress);
+        if (progress.Processed < progress.Total)
+            return;
+
+        LocalizedMessage result = progress.Skipped > 0
+            ? new LocalizedMessage("{0}/{1} moved · {2} skipped", progress.Moved, progress.Total, progress.Skipped)
+            : new LocalizedMessage(progress.Total == 1 ? "{0}/{1} file moved" : "{0}/{1} files moved", progress.Moved, progress.Total);
+        ShowApplyResult(result, showProgress: true);
+        _busy = false;
+        UpdateFileSelection();
+        _ = RefreshAsync();
+    }
+
+    /// <summary>Opens the themed move panel and resets its confirmation and completion controls.</summary>
+    private void OpenApplyOverlay(LocalizedMessage title)
+    {
+        UiText.SetText(ApplyTitle, title);
+        InboxPanel.IsEnabled = RulesPanel.IsEnabled = false;
+        ApplyOverlay.Visibility = Visibility.Visible;
+        ApplyConfirmActions.Visibility = Visibility.Collapsed;
+        ApplyDoneButton.Visibility = Visibility.Collapsed;
+        ApplyProgressBar.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Starts the progress bar at zero for a batch of known size.</summary>
+    private void StartMoveProgress(int total)
+    {
+        ApplyConfirmActions.Visibility = Visibility.Collapsed;
+        ApplyProgressBar.IsIndeterminate = false;
+        ApplyProgressBar.Maximum = total;
+        ApplyProgressBar.Visibility = Visibility.Visible;
+        UpdateApplyProgress(new DownloadMoveProgress(0, total, 0));
+    }
+
+    /// <summary>Displays the number of attempts and separates completed moves from skipped files.</summary>
+    private void UpdateApplyProgress(DownloadMoveProgress progress)
+    {
+        if (ApplyDoneButton.Visibility == Visibility.Visible || ApplyOverlay.Visibility != Visibility.Visible)
+            return;
+
+        ApplyProgressBar.Value = progress.Processed;
+        UiText.SetText(ApplyStatus, new LocalizedMessage(
+            "{0}/{1} files processed · {2} moved · {3} skipped", progress.Processed, progress.Total, progress.Moved, progress.Skipped));
+    }
+
+    /// <summary>Shows the final result and keeps it visible until the user dismisses it.</summary>
+    private void ShowApplyResult(LocalizedMessage message, bool showProgress = false)
+    {
+        ApplyConfirmActions.Visibility = Visibility.Collapsed;
+        ApplyProgressBar.Visibility = showProgress ? Visibility.Visible : Visibility.Collapsed;
+        ApplyDoneButton.Visibility = Visibility.Visible;
+        UiText.SetText(ApplyStatus, message);
+        if (!_showingAutomaticMove || Window.GetWindow(this)?.IsActive == true)
+            ApplyDoneButton.Focus();
+    }
+
+    /// <summary>Confirms the pending batch in the download manager overlay.</summary>
+    private void ConfirmApply_Click(object sender, RoutedEventArgs e) => _applyConfirmation?.TrySetResult(true);
+
+    /// <summary>Dismisses the preview before any files are moved.</summary>
+    private void CancelApply_Click(object sender, RoutedEventArgs e) => _applyConfirmation?.TrySetResult(false);
+
+    /// <summary>Dismisses the result panel.</summary>
+    private void CloseApply_Click(object sender, RoutedEventArgs e) => CloseApplyOverlay();
+
+    /// <summary>Restores the list controls and returns focus to the Apply action.</summary>
+    private void CloseApplyOverlay()
+    {
+        if (_showingAutomaticMove)
+        {
+            _showingAutomaticMove = false;
+            _busy = false;
+            UpdateFileSelection();
+        }
+        ApplyOverlay.Visibility = Visibility.Collapsed;
+        InboxPanel.IsEnabled = RulesPanel.IsEnabled = true;
+        ApplyRuleButton.Focus();
     }
 
     /// <summary>Restores the latest successful move and reports how many files were restored or skipped.</summary>
@@ -283,21 +436,9 @@ public partial class DownloadManagerView : UserControl
             UiText.SetText(Feedback, await Task.Run(operation));
             return true;
         }
-        catch (ArgumentException)
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            UiText.SetText(Feedback, RuleEditor.Visibility == Visibility.Visible
-                ? "Enter part of the file name and choose a destination other than Downloads."
-                : "Choose a folder other than the Downloads inbox.");
-            return false;
-        }
-        catch (DirectoryNotFoundException)
-        {
-            UiText.SetText(Feedback, "The folder is unavailable. Choose an existing folder and try again.");
-            return false;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            UiText.SetText(Feedback, "Unable to complete the action. Check folder access and try again.");
+            UiText.SetText(Feedback, OperationError(exception));
             return false;
         }
         finally
@@ -308,4 +449,13 @@ public partial class DownloadManagerView : UserControl
             await RefreshAsync();
         }
     }
+
+    /// <summary>Maps common file and validation problems to the user-facing status text.</summary>
+    private LocalizedMessage OperationError(Exception exception) => exception switch
+    {
+        ArgumentException when RuleEditor.Visibility == Visibility.Visible => "Enter part of the file name and choose a destination other than Downloads.",
+        ArgumentException => "Choose a folder other than the Downloads inbox.",
+        DirectoryNotFoundException => "The folder is unavailable. Choose an existing folder and try again.",
+        _ => "Unable to complete the action. Check folder access and try again."
+    };
 }

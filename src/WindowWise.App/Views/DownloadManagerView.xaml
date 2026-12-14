@@ -22,9 +22,25 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
             <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
             <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
             <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                            <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}"
+                                          CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                                          HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                          VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
                     <Style TargetType="ListBoxItem">
@@ -70,7 +86,7 @@
                        TextTrimming="CharacterEllipsis" />
         </StackPanel>
 
-        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16">
+        <Border x:Name="InboxPanel" Grid.Row="1" Style="{StaticResource CardStyle}" Padding="16">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -115,7 +131,7 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardStyle}" Padding="16">
+        <Border x:Name="RulesPanel" Grid.Row="1" Grid.Column="2" Style="{StaticResource CardStyle}" Padding="16">
             <Grid>
                 <Grid x:Name="RuleBrowser">
                     <Grid.RowDefinitions>
@@ -196,5 +212,30 @@
         </Border>
         <TextBlock x:Name="Feedback" Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,0,0" TextWrapping="Wrap"
                    Foreground="{StaticResource MutedTextBrush}" />
+        <Grid x:Name="ApplyOverlay" Grid.RowSpan="3" Grid.ColumnSpan="3" Visibility="Collapsed"
+              Background="#A0111B2A" Focusable="True"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Border Width="440" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Style="{StaticResource CardStyle}" Padding="24">
+                <StackPanel>
+                    <TextBlock x:Name="ApplyTitle" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ApplyStatus" Margin="0,10,0,0" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <ProgressBar x:Name="ApplyProgressBar" Height="6" Margin="0,16,0,0" BorderThickness="0"
+                                 Foreground="{StaticResource PrimaryBrush}" Background="{StaticResource AccentSurfaceBrush}"
+                                 AutomationProperties.Name="{loc:T Download.MoveProgressName}" />
+                    <StackPanel x:Name="ApplyConfirmActions" Margin="0,18,0,0" Orientation="Horizontal"
+                                HorizontalAlignment="Right" Visibility="Collapsed">
+                        <Button x:Name="CancelApplyButton" Margin="0,0,8,0" Click="CancelApply_Click"
+                                Style="{StaticResource FeatureButtonStyle}" Content="{loc:T Common.Cancel}" />
+                        <Button x:Name="ConfirmApplyButton" Click="ConfirmApply_Click"
+                                Style="{StaticResource PrimaryButtonStyle}" Content="{loc:T Download.ConfirmMove}" />
+                    </StackPanel>
+                    <Button x:Name="ApplyDoneButton" Margin="0,18,0,0" Click="CloseApply_Click"
+                            HorizontalAlignment="Right" Visibility="Collapsed"
+                            Style="{StaticResource PrimaryButtonStyle}" Content="{loc:T Common.Done}" />
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

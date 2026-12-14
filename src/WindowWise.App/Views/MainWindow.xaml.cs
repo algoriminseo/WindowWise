@@ -14,21 +14,21 @@ public partial class MainWindow : Window
     private readonly DownloadOrganizer _downloadOrganizer = new();
     private DownloadManagerView? _downloadManagerView;
     private readonly AudioManagerViewModel _audioManagerViewModel;
-    private readonly RecentActivityService _recentActivityService;
     private DropView? _dropView;
     private readonly IAuthService _auth = new AuthService();
     private bool _loginWindowOpen;
     private bool _accountBusy;
 
     private bool _exitRequested;
+    private bool _trayCloseHintPending;
 
     public void ShowOverview()
     {
-        MainContent.Content = new OverviewView(_recentActivityService);
+        MainContent.Content = new OverviewView();
         SetActiveNavigation(OverviewButton);
     }
 
-    public MainWindow(AudioManagerViewModel audioManagerViewModel, ClipboardHistoryService clipboardHistoryService, ClipboardMonitorService clipboardMonitorService, RecentActivityService recentActivityService)
+    public MainWindow(AudioManagerViewModel audioManagerViewModel, ClipboardHistoryService clipboardHistoryService, ClipboardMonitorService clipboardMonitorService)
     {
         InitializeComponent();
 
@@ -37,7 +37,6 @@ public partial class MainWindow : Window
         _clipboardMonitorService = clipboardMonitorService;
         _smartClipboardView = new SmartClipboardView(_clipboardHistoryService, _clipboardMonitorService);
         _audioManagerViewModel = audioManagerViewModel;
-        _recentActivityService = recentActivityService;
         AccountHeader.Configure(_auth, AccountPreferences.Current);
         AccountHeader.SignInRequested += (_, _) => EnsureSignedIn();
         AccountHeader.SignOutRequested += SignOutRequested;
@@ -187,18 +186,43 @@ public partial class MainWindow : Window
     {
         _clipboardMonitorService.Start(this);
     }
-    // close the clipboard monitor service when the window is closed
+    /// <summary>Explains the tray behavior on close and stops background services on app exit.</summary>
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (!_exitRequested)
         {
             e.Cancel = true;
-            Hide();
+            if (!_trayCloseHintPending)
+            {
+                _trayCloseHintPending = true;
+                // Show the prompt after WPF finishes the canceled close event.
+                _ = Dispatcher.InvokeAsync(ShowTrayCloseHint);
+            }
             return;
         }
 
         _clipboardMonitorService.Dispose();
         _downloadOrganizer.Dispose();
+    }
+
+    /// <summary>Explains how to exit and hides the window after confirmation.</summary>
+    private void ShowTrayCloseHint()
+    {
+        try
+        {
+            if (_exitRequested)
+                return;
+
+            var prompt = new TrayCloseHintWindow { Owner = this };
+            if (prompt.ShowDialog() != true || _exitRequested)
+                return;
+
+            Hide();
+        }
+        finally
+        {
+            _trayCloseHintPending = false;
+        }
     }
 
 

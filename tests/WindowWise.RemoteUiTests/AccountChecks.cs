@@ -36,6 +36,7 @@ internal static class AccountChecks
         Check(!preferences.AudioDeviceAlertsEnabled &&
             !new AccountPreferences(Path.Combine(directory, "preferences.json")).AudioDeviceAlertsEnabled,
             "Alert preference survives a new preferences instance");
+        VerifyLegacyTrayPreference(directory);
         bool signOutRequested = false;
         menu.SignOutRequested += (_, _) => signOutRequested = true;
         ((MenuItem)dropdown.Items[3]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -72,6 +73,15 @@ internal static class AccountChecks
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(signInRequested, "Signed-out account button requests sign-in");
         Console.WriteLine("PASS: Account checks completed.");
+    }
+
+    /// <summary>Checks that the old tray flag does not interfere with reading audio preferences.</summary>
+    private static void VerifyLegacyTrayPreference(string directory)
+    {
+        string path = Path.Combine(directory, "legacy-preferences.json");
+        File.WriteAllText(path, """{"AudioDeviceAlertsEnabled":false,"TrayCloseHintSeen":true}""");
+        var legacy = new AccountPreferences(path);
+        Check(!legacy.AudioDeviceAlertsEnabled, "Audio preferences still load when the old tray flag is present");
     }
 
     private static void Render(FrameworkElement element, string directory, string name, int width, int height)
