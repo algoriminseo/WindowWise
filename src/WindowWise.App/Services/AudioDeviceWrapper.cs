@@ -10,6 +10,7 @@ namespace WindowWise.Services
         private readonly AudioEndpointVolume _endpointVolume;
         private readonly SynchronizationContext? _synchronizationContext;
         private float _volume;
+        private bool _isMuted;
         private bool _disposed;
 
         public MMDevice Device { get; }
@@ -33,6 +34,19 @@ namespace WindowWise.Services
             }
         }
 
+        public bool IsMuted
+        {
+            get => _isMuted;
+            set
+            {
+                if (_disposed || _isMuted == value)
+                    return;
+
+                _endpointVolume.Mute = value;
+                UpdateMute(value);
+            }
+        }
+
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public AudioDeviceWrapper(MMDevice device)
@@ -42,6 +56,7 @@ namespace WindowWise.Services
             Device = device;
             _endpointVolume = device.AudioEndpointVolume;
             _volume = _endpointVolume.MasterVolumeLevelScalar * 100f;
+            _isMuted = _endpointVolume.Mute;
             _synchronizationContext = SynchronizationContext.Current;
 
             _endpointVolume.OnVolumeNotification += OnVolumeNotification;
@@ -53,12 +68,22 @@ namespace WindowWise.Services
                 return;
 
             UpdateVolume(data.MasterVolume * 100f);
+            UpdateMute(data.Muted);
         }
 
         private void UpdateVolume(float volume)
         {
             _volume = volume;
             RaisePropertyChanged(nameof(Volume));
+        }
+
+        private void UpdateMute(bool isMuted)
+        {
+            if (_isMuted == isMuted)
+                return;
+
+            _isMuted = isMuted;
+            RaisePropertyChanged(nameof(IsMuted));
         }
 
         private void RaisePropertyChanged(string propertyName)

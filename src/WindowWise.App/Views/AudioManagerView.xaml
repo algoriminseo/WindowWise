@@ -160,6 +160,60 @@
             </Style.Triggers>
         </Style>
 
+        <Style x:Key="AudioMuteToggleButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="ToolTip" Value="{loc:T Common.Mute}" />
+            <Setter Property="AutomationProperties.Name" Value="{loc:T Common.Mute}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="ToggleSurface"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <TextBlock x:Name="MuteIcon"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="13"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       Text="&#xE767;" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ToggleSurface" Property="Background" Value="{StaticResource AudioIconSurfaceBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ToggleSurface" Property="Background" Value="{StaticResource ErrorSurfaceBrush}" />
+                                <Setter TargetName="ToggleSurface" Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
+                                <Setter TargetName="MuteIcon" Property="Foreground" Value="{StaticResource ErrorBrush}" />
+                                <Setter TargetName="MuteIcon" Property="Text" Value="&#xE74F;" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ToggleSurface" Property="Opacity" Value="0.82" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ToggleSurface" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="ToolTip" Value="{loc:T Common.Unmute}" />
+                    <Setter Property="AutomationProperties.Name" Value="{loc:T Common.Unmute}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="AudioSwitchStyle" TargetType="ToggleButton">
             <Setter Property="Width" Value="48" />
             <Setter Property="Height" Value="26" />
@@ -267,12 +321,12 @@
                                    Foreground="{StaticResource TextBrush}"
                                    Text="{loc:T Common.CurrentOutputDevice}" />
 
-                        <Border Style="{StaticResource AudioCardStyle}">
+                        <Border Padding="20" Style="{StaticResource AudioCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="190" />
+                                    <ColumnDefinition Width="220" />
                                 </Grid.ColumnDefinitions>
 
                                 <Border Style="{StaticResource AudioIconTileStyle}">
@@ -286,12 +340,55 @@
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
-                                               Text="{loc:DisplayBinding Path=AudioInfo.DefaultDevice.Name, Fallback=No Default Device}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Margin="0,5,0,0" FontSize="13" Foreground="{StaticResource MutedTextBrush}" Text="{loc:T Common.Active}" />
+                                               Text="{loc:DisplayBinding Path=AudioInfo.DefaultDevice.Name, Fallback=No Default Device}"
+                                               ToolTip="{Binding AudioInfo.DefaultDevice.Name}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
+                                        <Border Padding="8,3" Background="{StaticResource SuccessSurfaceBrush}" CornerRadius="4">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding AudioInfo.DefaultDevice}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Text="{loc:T Common.Active}" />
+                                        </Border>
+                                        <Border Margin="6,0,0,0" Padding="8,3" Background="{StaticResource ErrorSurfaceBrush}" CornerRadius="4">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding AudioInfo.DefaultDevice.IsMuted}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ErrorBrush}" Text="{loc:T Common.Muted}" />
+                                        </Border>
+                                    </StackPanel>
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" Margin="18,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Margin="0,0,0,10" FontSize="13" FontWeight="SemiBold" Text="{loc:T Common.MasterVolume}" />
+                                    <DockPanel Margin="0,0,0,10">
+                                        <ToggleButton DockPanel.Dock="Right"
+                                                      IsChecked="{Binding AudioInfo.DefaultDevice.IsMuted, Mode=TwoWay, FallbackValue=False}">
+                                            <ToggleButton.Style>
+                                                <Style TargetType="ToggleButton" BasedOn="{StaticResource AudioMuteToggleButtonStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding AudioInfo.DefaultDevice}" Value="{x:Null}">
+                                                            <Setter Property="IsEnabled" Value="False" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ToggleButton.Style>
+                                        </ToggleButton>
+                                        <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="{loc:T Common.MasterVolume}" />
+                                    </DockPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -301,12 +398,34 @@
                                                                 Mode=TwoWay,
                                                                 UpdateSourceTrigger=PropertyChanged}"
                                                 Minimum="0"
-                                                Maximum="100"
-                                                Style="{StaticResource AudioSliderStyle}" />
+                                                Maximum="100">
+                                            <Slider.Style>
+                                                <Style TargetType="Slider" BasedOn="{StaticResource AudioSliderStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding AudioInfo.DefaultDevice}" Value="{x:Null}">
+                                                            <Setter Property="IsEnabled" Value="False" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding AudioInfo.DefaultDevice.IsMuted}" Value="True">
+                                                            <Setter Property="Opacity" Value="0.45" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Slider.Style>
+                                        </Slider>
                                         <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                    FontSize="13"
                                                    Foreground="{StaticResource MutedTextBrush}"
-                                                   Text="{Binding AudioInfo.DefaultDevice.Volume, StringFormat={}{0:0}%}" />
+                                                   Text="{Binding AudioInfo.DefaultDevice.Volume, StringFormat={}{0:0}%, FallbackValue=0%}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding AudioInfo.DefaultDevice.IsMuted}" Value="True">
+                                                            <Setter Property="Opacity" Value="0.45" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Grid>
                                 </StackPanel>
                             </Grid>
@@ -324,12 +443,15 @@
                             <ItemsControl ItemsSource="{Binding AudioInfo.AvailableDevices.Values}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Margin="0,0,0,14" Style="{StaticResource AudioCardStyle}">
+                                        <Border Margin="0,0,0,12"
+                                                Padding="20"
+                                                Style="{StaticResource AudioCardStyle}"
+                                                ToolTip="{Binding Id, StringFormat=ID: {0}}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="205" />
+                                                    <ColumnDefinition Width="225" />
                                                 </Grid.ColumnDefinitions>
 
                                                 <Border Style="{StaticResource AudioIconTileStyle}">
@@ -346,24 +468,56 @@
                                                 </Border>
 
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock FontSize="16"
+                                                    <TextBlock FontSize="15"
                                                                FontWeight="SemiBold"
+                                                               Foreground="{StaticResource TextBrush}"
                                                                Text="{Binding Name}"
+                                                               ToolTip="{Binding Name}"
                                                                TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Margin="0,5,0,0"
-                                                               FontSize="13"
-                                                               Foreground="{StaticResource MutedTextBrush}"
-                                                               Text="{Binding Id, StringFormat=ID: {0}}"
-                                                               TextTrimming="CharacterEllipsis" />
+                                                    <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
+                                                        <Border Padding="8,3"
+                                                                Background="{StaticResource AudioIconSurfaceBrush}"
+                                                                CornerRadius="4">
+                                                            <TextBlock FontSize="11"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource MutedTextBrush}"
+                                                                       Text="{loc:DisplayBinding Path=Device.State, TranslateValue=True}" />
+                                                        </Border>
+                                                        <Border Margin="6,0,0,0"
+                                                                Padding="8,3"
+                                                                Background="{StaticResource ErrorSurfaceBrush}"
+                                                                CornerRadius="4">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock FontSize="11"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource ErrorBrush}"
+                                                                       Text="{loc:T Common.Muted}" />
+                                                        </Border>
+                                                    </StackPanel>
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="2"
                                                             Margin="16,0,0,0"
                                                             VerticalAlignment="Center">
-                                                    <TextBlock Margin="0,0,0,9"
-                                                               HorizontalAlignment="Right"
-                                                               FontSize="13"
-                                                               Text="{loc:DisplayBinding Path=Device.State, TranslateValue=True}" />
+                                                    <StackPanel Margin="0,0,0,10"
+                                                                HorizontalAlignment="Right"
+                                                                Orientation="Horizontal">
+                                                        <Button Margin="0,0,6,0"
+                                                                Content="{loc:T Common.SetAsDefault}"
+                                                                Click="Device_SetDefault"
+                                                                Style="{StaticResource AudioCompactSecondaryButtonStyle}" />
+                                                        <ToggleButton IsChecked="{Binding IsMuted, Mode=TwoWay}"
+                                                                      Style="{StaticResource AudioMuteToggleButtonStyle}" />
+                                                    </StackPanel>
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition />
@@ -373,13 +527,32 @@
                                                                                 Mode=TwoWay,
                                                                                 UpdateSourceTrigger=PropertyChanged}"
                                                                 Minimum="0"
-                                                                Maximum="100"
-                                                                Style="{StaticResource AudioSliderStyle}" />
+                                                                Maximum="100">
+                                                            <Slider.Style>
+                                                                <Style TargetType="Slider" BasedOn="{StaticResource AudioSliderStyle}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                                            <Setter Property="Opacity" Value="0.45" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Slider.Style>
+                                                        </Slider>
                                                         <TextBlock Grid.Column="1"
                                                                    HorizontalAlignment="Right"
                                                                    VerticalAlignment="Center"
                                                                    Foreground="{StaticResource MutedTextBrush}"
-                                                                   Text="{Binding Volume, StringFormat={}{0:0}%}" />
+                                                                   Text="{Binding Volume, StringFormat={}{0:0}%}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                                            <Setter Property="Opacity" Value="0.45" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
                                                     </Grid>
                                                 </StackPanel>
                                             </Grid>

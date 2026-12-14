@@ -12,6 +12,7 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using WindowWise.Localization;
 using WindowWise.Models;
+using WindowWise.Services;
 using WindowWise.ViewModels;
 
 namespace WindowWise.Views
@@ -25,6 +26,14 @@ namespace WindowWise.Views
         {
             InitializeComponent();
             DataContext = audioManagerViewModel;
+        }
+
+        private void Device_SetDefault(object sender, RoutedEventArgs e)
+        {
+            if (((Button)sender).DataContext is AudioDeviceWrapper device && DataContext is AudioManagerViewModel vm)
+            {
+                vm.AudioInfo.TrySetDefaultOutputDevice(device.Id);
+            }
         }
 
         private void Preset_Save_New(object sender, RoutedEventArgs e)
