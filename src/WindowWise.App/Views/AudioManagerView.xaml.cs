@@ -10,6 +10,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using WindowWise.Localization;
 using WindowWise.Models;
 using WindowWise.ViewModels;
 
@@ -28,30 +29,48 @@ namespace WindowWise.Views
 
         private void Preset_Save_New(object sender, RoutedEventArgs e)
         {
+            if (DataContext is not AudioManagerViewModel vm) return;
+
             string name = PresetNameInput.Text.Trim();
             if (name.Length == 0) return;
-            ((AudioManagerViewModel)DataContext).AudioPreset.SaveNewPreset(name);
+
+            vm.AudioPreset.SaveNewPreset(name);
             PresetNameInput.Clear();
         }
+
         private void Preset_Save(object sender, RoutedEventArgs e)
         {
-            if (((Button)sender).DataContext is PresetInfo presetInfo)
+            if (((Button)sender).DataContext is PresetInfo presetInfo && DataContext is AudioManagerViewModel vm)
             {
-                ((AudioManagerViewModel)DataContext).AudioPreset.SavePreset(presetInfo.Id);
+                vm.AudioPreset.SavePreset(presetInfo.Id);
             }
         }
+
         private void Preset_Apply(object sender, RoutedEventArgs e)
         {
-            if (((Button)sender).DataContext is PresetInfo presetInfo)
+            if (((Button)sender).DataContext is PresetInfo presetInfo && DataContext is AudioManagerViewModel vm)
             {
-                ((AudioManagerViewModel)DataContext).AudioPreset.LoadPreset(presetInfo.Id);
+                vm.AudioPreset.LoadPreset(presetInfo.Id);
             }
         }
+
         private void Preset_Delete(object sender, RoutedEventArgs e)
         {
-            if (((Button)sender).DataContext is PresetInfo presetInfo)
+            if (((Button)sender).DataContext is not PresetInfo presetInfo || DataContext is not AudioManagerViewModel vm)
+                return;
+
+            string presetName = string.IsNullOrWhiteSpace(presetInfo.Name) ? UiText.Text("Preset") : presetInfo.Name;
+            string message = UiText.Text("Are you sure you want to delete the preset \"{0}\"?", presetName);
+            string title = UiText.Text("Delete preset");
+
+            Window? owner = Window.GetWindow(this);
+            MessageBoxResult result = owner is null
+                ? MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+                : MessageBox.Show(owner, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+
+            if (result == MessageBoxResult.Yes)
             {
-                ((AudioManagerViewModel)DataContext).AudioPreset.DeletePreset(presetInfo.Id);
+                vm.AudioPreset.DeletePreset(presetInfo.Id);
             }
         }
         private void Preset_Edit(object sender, RoutedEventArgs e)

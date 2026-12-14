@@ -104,6 +104,37 @@
             <Setter Property="FontSize" Value="12" />
         </Style>
 
+        <Style x:Key="AudioCompactDangerButtonStyle" TargetType="Button" BasedOn="{StaticResource AudioCompactSecondaryButtonStyle}">
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonSurface"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource ErrorSurfaceBrush}" />
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.82" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="DeviceStatusBadgeStyle" TargetType="Border">
             <Setter Property="Padding" Value="8,3" />
             <Setter Property="CornerRadius" Value="4" />
@@ -373,11 +404,31 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <TextBox x:Name="PresetNameInput"
-                                     Height="40"
-                                     Padding="10,0"
-                                     VerticalContentAlignment="Center"
-                                     MaxLength="50" VerticalAlignment="Top" />
+                            <Grid>
+                                <TextBox x:Name="PresetNameInput"
+                                         Height="40"
+                                         Padding="10,0"
+                                         VerticalContentAlignment="Center"
+                                         MaxLength="50"
+                                         VerticalAlignment="Top" />
+                                <TextBlock Margin="12,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontSize="13"
+                                           Foreground="{StaticResource MutedTextBrush}"
+                                           IsHitTestVisible="False"
+                                           Text="{loc:T Common.EnterPresetName}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=PresetNameInput}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
 
                             <Button Grid.Column="2"
                                     Content="{loc:T Common.Save}"
@@ -391,42 +442,84 @@
                             <ItemsControl ItemsSource="{Binding PresetInfo.Presets}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Margin="0,0,0,14"
+                                        <Border Margin="0,0,0,12"
+                                                Padding="16"
                                                 Style="{StaticResource AudioCardStyle}">
                                             <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
 
-                                                <TextBlock VerticalAlignment="Center"
-                                                           FontSize="16"
-                                                           FontWeight="SemiBold"
-                                                           Text="{Binding Name}"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <StackPanel Grid.Column="1"
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               FontSize="15"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{StaticResource TextBrush}"
+                                                               Text="{Binding Name}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding Name}" />
+                                                    <Button Grid.Column="1"
                                                             Margin="12,0,0,0"
-                                                            Orientation="Horizontal">
-                                                    <Button Width="70"
-                                                            Margin="0,0,4,0"
-                                                            Content="{loc:T Common.Save}"
-                                                            Click="Preset_Save"
-                                                            Style="{StaticResource AudioPrimaryButtonStyle}" />
-                                                    <Button Width="70"
-                                                            Margin="0,0,4,0"
+                                                            MinWidth="68"
                                                             Content="{loc:T Common.Apply}"
                                                             Click="Preset_Apply"
-                                                            Style="{StaticResource AudioPrimaryButtonStyle}" />
-                                                    <Button Width="50"
-                                                            Content="E"
-                                                            Margin="0,0,4,0"
-                                                            Click="Preset_Edit"
-                                                            Style="{StaticResource AudioPrimaryButtonStyle}" />
-                                                    <Button Width="50"
-                                                            Content="X"
+                                                            Style="{StaticResource AudioCompactPrimaryButtonStyle}" />
+                                                </Grid>
+
+                                                <Border Grid.Row="1"
+                                                        Margin="0,12,0,10"
+                                                        Height="1"
+                                                        Background="{StaticResource BorderBrush}"
+                                                        Opacity="0.6" />
+
+                                                <DockPanel Grid.Row="2" LastChildFill="False">
+                                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                                        <Button Margin="0,0,6,0"
+                                                                Click="Preset_Save"
+                                                                Style="{StaticResource AudioCompactSecondaryButtonStyle}"
+                                                                ToolTip="{loc:T Common.OverwritePresetWithCurrentAudio}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Margin="0,0,5,0"
+                                                                           VerticalAlignment="Center"
+                                                                           FontFamily="Segoe MDL2 Assets"
+                                                                           FontSize="11"
+                                                                           Text="&#xE74E;" />
+                                                                <TextBlock VerticalAlignment="Center"
+                                                                           Text="{loc:T Common.UpdatePreset}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Click="Preset_Edit"
+                                                                Style="{StaticResource AudioCompactSecondaryButtonStyle}"
+                                                                ToolTip="{loc:T Common.EditPreset}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Margin="0,0,5,0"
+                                                                           VerticalAlignment="Center"
+                                                                           FontFamily="Segoe MDL2 Assets"
+                                                                           FontSize="11"
+                                                                           Text="&#xE70F;" />
+                                                                <TextBlock VerticalAlignment="Center"
+                                                                           Text="{loc:T Common.Edit}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </StackPanel>
+
+                                                    <Button DockPanel.Dock="Right"
+                                                            Width="30"
+                                                            Padding="0"
                                                             Click="Preset_Delete"
-                                                            Style="{StaticResource AudioPrimaryButtonStyle}" />
-                        </StackPanel>
+                                                            Style="{StaticResource AudioCompactDangerButtonStyle}"
+                                                            ToolTip="{loc:T Common.DeletePreset}"
+                                                            AutomationProperties.Name="{loc:T Common.DeletePreset}">
+                                                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE74D;" />
+                                                    </Button>
+                                                </DockPanel>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
