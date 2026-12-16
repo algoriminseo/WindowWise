@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:WindowWise.Mobile.Localization"
              x:Class="WindowWise.Mobile.Pages.SignInPage">
   <Grid RowDefinitions="*,Auto" Padding="24,20,24,28">
     <VerticalStackLayout VerticalOptions="Center" Spacing="0">
@@ -20,17 +21,17 @@
           <Image Source="icon_drop.png" WidthRequest="34" HeightRequest="34" />
         </Border>
       </Grid>
-      <Label Text="WindowWise Drop" Style="{StaticResource Title}" HorizontalOptions="Center" Margin="0,26,0,0" />
-      <Label Text="Move files between your phone and PC.&#10;They travel directly; nothing is stored on a server."
+      <Label Text="{loc:Text Key=ProductName}" Style="{StaticResource Title}" HorizontalOptions="Center" Margin="0,26,0,0" />
+      <Label Text="{loc:Text Key=SignInIntro}"
              Style="{StaticResource Caption}" FontSize="14" HorizontalTextAlignment="Center" LineHeight="1.35" Margin="0,10,0,0" />
     </VerticalStackLayout>
     <VerticalStackLayout Grid.Row="1" Spacing="14">
-      <Button x:Name="SignInButton" Text="Sign in" Style="{StaticResource GoButton}" Clicked="SignIn_Clicked" />
+      <Button x:Name="SignInButton" Text="{loc:Text Key=SignIn}" Style="{StaticResource GoButton}" Clicked="SignIn_Clicked" />
       <HorizontalStackLayout x:Name="SigningIn" Spacing="10" HorizontalOptions="Center" IsVisible="False">
         <ActivityIndicator IsRunning="True" WidthRequest="18" HeightRequest="18" />
-        <Label Text="Finish signing in on the browser page" Style="{StaticResource Caption}" VerticalOptions="Center" />
+        <Label Text="{loc:Text Key=FinishSignIn}" Style="{StaticResource Caption}" VerticalOptions="Center" />
       </HorizontalStackLayout>
-      <Label x:Name="SignInHint" Text="You'll sign in on a browser page, then come back here." Style="{StaticResource Caption}"
+      <Label x:Name="SignInHint" Text="{loc:Text Key=SignInHint}" Style="{StaticResource Caption}"
              FontSize="12" TextColor="{StaticResource Faint}" HorizontalTextAlignment="Center" />
     </VerticalStackLayout>
   </Grid>

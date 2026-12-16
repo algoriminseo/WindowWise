@@ -1,3 +1,4 @@
+using static WindowWise.Mobile.Localization.MobileText;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -19,7 +20,7 @@ public sealed class LoopbackBrowser : Duende.IdentityModel.OidcClient.Browser.IB
     {
         string? expectedState = ReadQuery(new Uri(options.StartUrl).Query, "state");
         if (string.IsNullOrEmpty(expectedState))
-            throw new InvalidOperationException("The sign-in request is missing its state parameter.");
+            throw new InvalidOperationException(T("MissingState"));
 
         var listener = new TcpListener(IPAddress.Loopback, Port);
         listener.Start();
@@ -47,7 +48,7 @@ public sealed class LoopbackBrowser : Duende.IdentityModel.OidcClient.Browser.IB
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return new BrowserResult { ResultType = BrowserResultType.Timeout, Error = "Sign-in timed out." };
+            return new BrowserResult { ResultType = BrowserResultType.Timeout, Error = T("SignInTimeout") };
         }
         catch (OperationCanceledException)
         {
@@ -81,7 +82,7 @@ public sealed class LoopbackBrowser : Duende.IdentityModel.OidcClient.Browser.IB
             ? "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
               "<title>WindowWise</title></head><body style=\"margin:0;background:#0B1020;color:#EEF2FA;font-family:sans-serif;" +
               "display:flex;align-items:center;justify-content:center;height:100vh;text-align:center\"><div>" +
-              "<h2>Signed in</h2><p style=\"color:#8F9BB8\">Return to WindowWise Drop.</p></div></body></html>"
+              $"<h2>{WebUtility.HtmlEncode(T("SignedIn"))}</h2><p style=\"color:#8F9BB8\">{WebUtility.HtmlEncode(T("ReturnToApp"))}</p></div></body></html>"
             : "";
         string head = ours
             ? $"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\n\r\n"

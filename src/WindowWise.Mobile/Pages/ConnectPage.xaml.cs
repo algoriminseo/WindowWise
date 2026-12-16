@@ -1,3 +1,4 @@
+using static WindowWise.Mobile.Localization.MobileText;
 using WindowWise.Mobile.Services;
 using WindowWise.Services;
 
@@ -51,7 +52,7 @@ public partial class ConnectPage : ContentPage
     {
         CodeEntry.Unfocus();
         string code = RoomPairingSession.NormalizeCode(CodeEntry.Text ?? "");
-        if (!RoomPairingSession.IsValidCode(code)) { ShowError("Room codes use only 0–9 and A–F."); return; }
+        if (!RoomPairingSession.IsValidCode(code)) { ShowError(T("InvalidCode")); return; }
         await ConnectAsync(code);
     }
 
@@ -80,12 +81,12 @@ public partial class ConnectPage : ContentPage
             await session.DisposeAsync();
             ShowError(exception switch
             {
-                OperationCanceledException => "Timed out waiting for the PC.",
-                RoomPairingException { Code: "room-not-found" } => "No room with that code. Check the code on your PC.",
-                RoomPairingException room => $"Could not join the room ({room.Code}).",
-                WebRtcConnectionAttemptException => "Could not reach your PC directly or through the relay.",
-                InvalidOperationException when !MobileAuth.Current.IsSignedIn => "Your sign-in expired. Restart the app.",
-                _ => $"Connection failed: {exception.Message}"
+                OperationCanceledException => T("ConnectionTimeout"),
+                RoomPairingException { Code: "room-not-found" } => T("RoomNotFound"),
+                RoomPairingException room => T("JoinFailed", room.Code),
+                WebRtcConnectionAttemptException => T("RelayFailed"),
+                InvalidOperationException when !MobileAuth.Current.IsSignedIn => T("RestartForSignIn"),
+                _ => T("ConnectionFailed", exception.Message)
             });
             CreateButton.IsEnabled = CodeEntry.IsEnabled = true;
             JoinButton.IsEnabled = (CodeEntry.Text ?? "").Length == 20;

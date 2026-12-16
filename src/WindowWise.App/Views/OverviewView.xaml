@@ -32,7 +32,7 @@
                         Description="{loc:T Download.OverviewDescription}" ActionText="{loc:T Download.OpenManager}"
                         IconData="M12,3 V14 M8,10 L12,14 L16,10 M4,15 V20 H20 V15"
                         ActionClick="DownloadManagerCard_ActionClick" />
-                    <controls:FeatureCard Title="WindowWise Drop"
+                    <controls:FeatureCard Title="{loc:T Common.WindowWiseDrop}"
                         Description="{loc:T Common.SendFilesNearbyOrConnectOverThe}"
                         ActionText="{loc:T Common.OpenFileSharing}"
                         IconData="M4,7 H15 M11,3 L15,7 L11,11 M20,17 H9 M13,13 L9,17 L13,21"

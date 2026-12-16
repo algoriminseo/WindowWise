@@ -24,10 +24,10 @@ WindowWise는 복사한 텍스트와 링크를 다시 찾고, 오디오 설정�
 
 ### Window Audio Manager
 
-- **출력 장치 확인** — 현재 기본 출력 장치와 다른 출력 장치의 이름·상태를 표시하고 장치 변경을 감지합니다.
-- **볼륨 조절** — 기본 출력 장치와 개별 장치의 볼륨을 슬라이더로 조절합니다.
+- **출력 장치 확인** — 상태 카드에서 현재 기본 출력 장치의 이름, 볼륨, 음소거 여부를 확인할 수 있습니다.
+- **볼륨과 음소거** — 기본 출력 장치와 개별 장치의 볼륨을 슬라이더로 조절하고 음소거를 켜고 끌 수 있습니다.
 - **프리셋 관리** — 장치별 볼륨과 기본 출력 장치를 저장하고, 기존 프리셋을 편집·덮어쓰기·적용·삭제할 수 있습니다. 기본 출력 장치 변경은 Windows의 Multimedia 역할을 대상으로 합니다.
-- **전역 단축키** — 첫 9개 프리셋을 `Ctrl + Alt + 1`부터 `Ctrl + Alt + 9`까지 등록합니다.
+- **전역 단축키** — 첫 9개 프리셋의 카드에 `Ctrl + Alt + 1`부터 `Ctrl + Alt + 9`까지 표시합니다. 프리셋 목록이 바뀌면 단축키도 즉시 갱신됩니다.
 - **변경 알림** — 기본 출력 장치가 바뀌면 화면 하단에 짧은 오버레이 알림을 표시합니다.
 
 ### Smart Download File Manager
@@ -41,6 +41,7 @@ WindowWise는 복사한 텍스트와 링크를 다시 찾고, 오디오 설정�
 
 - **로컬 공유** 같은 네트워크에 있는 기기와 파일을 주고받을 수 있습니다.
 - **원격 공유** 로그인 후 룸 코드를 공유하고, WebRTC DataChannel로 파일을 전송합니다. 직접 연결이 어려우면 Cloudflare TURN을 사용합니다. [원격 공유 및 연결 검증](docs/webrtc-datachannel.md)
+- **Android에서 PC와 공유** 어느 쪽에서든 방을 만들고 상대 기기에 코드를 입력합니다. 휴대폰에서 공유할 파일을 고르거나 PC의 공유 목록에서 받을 파일을 선택할 수 있습니다.
 
 ### Overview와 시스템 트레이
 
@@ -52,7 +53,9 @@ Overview에서 현재 시간을 확인하고 각 기능으로 이동할 수 있�
 
 ### 표시 언어
 
-오른쪽 상단의 **한국어 / English** 선택기를 사용하면 Overview, 클립보드, 오디오 관리, 다운로드 관리자, 로컬·원격 파일 공유, 계정 메뉴와 로그인 창의 표시 언어가 함께 바뀝니다. Drop의 언어 선택기도 같은 설정을 사용합니다. 열려 있는 화면과 진행 상태 문구에 즉시 적용되며 연결을 다시 시작하지 않습니다. 파일명, 이메일, 클립보드 내용과 사용자가 입력한 이름·규칙 조건은 원래 값으로 표시됩니다.
+Windows에서 오른쪽 상단의 **한국어 / English** 선택기를 사용하면 Overview, 클립보드, 오디오 관리, 다운로드 관리자, 파일 공유, 계정 메뉴와 로그인 창의 표시 언어가 함께 바뀝니다. 한국어에서는 사이드바와 Overview에 **윈도우와이즈 드롭**으로 표시됩니다. Drop의 언어 선택기도 같은 설정을 사용하며, 열려 있는 화면과 전송 상태 문구에 즉시 적용됩니다. 파일명, 이메일, 클립보드 내용과 사용자가 입력한 이름·규칙 조건은 원래 값으로 표시됩니다.
+
+Android용 WindowWise Drop은 기기의 표시 언어가 한국어이면 로그인, 방 만들기·참여, 파일 보내기·받기, 전송 상태를 한국어로 표시합니다. 다른 기기 언어에서는 영어로 표시합니다.
 
 선택한 언어는 `%LOCALAPPDATA%\WindowWise\language.json`에 저장되며 다음 실행에 복원됩니다. 처음 실행할 때의 기본 언어는 영어입니다. 공통 번역은 `src/WindowWise.App/Localization/App.en.json`과 `App.ko.json`에서 관리합니다. 원격 전송의 상태·오류 문구는 기존 `RemoteSharing.*.json`을 사용합니다.
 
@@ -161,8 +164,6 @@ Windows 로그인 후 자동 시작을 원하면 Docker Desktop의 **Start Docke
 3. 저장한 프리셋의 **Apply**로 볼륨과 기본 출력 장치를 복원합니다. 기존 프리셋의 **Save**는 현재 구성으로 덮어씁니다.
 4. 등록된 프리셋은 `Ctrl + Alt + 숫자`로도 적용할 수 있습니다. 다른 앱이 같은 단축키를 사용하면 등록되지 않을 수 있습니다.
 
-현재 단축키 등록은 프리셋 변경 시 기존 등록을 다시 연결하지 않으므로, 프리셋 삭제 등으로 목록이 바뀐 뒤에는 앱을 재시작해 매핑을 갱신하는 것이 좋습니다.
-
 ## 데이터 저장과 보호 동작
 
 클립보드 기록, 카테고리 규칙, 오디오 프리셋은 다음 사용자별 로컬 DB에 저장됩니다.
@@ -222,13 +223,13 @@ WindowWise/
 | 영역 | 상태 |
 | --- | --- |
 | Smart Clipboard | 기록·검색·즐겨찾기·분류·민감정보 처리 구현 |
-| Window Audio Manager | 장치 표시·볼륨·프리셋·단축키·변경 알림 구현 |
+| Window Audio Manager | 출력 장치 상태 카드·볼륨·음소거·프리셋·즉시 갱신되는 단축키·변경 알림 |
 | 다운로드 관리자 | 여러 파일 선택·일괄 이동·이름 조건 자동 이동·진행률·실행 취소 구현 |
 | Overview / 시스템 트레이 | 기능 이동·창 숨기기 안내·앱 완전 종료 구현 |
 | 원격 공유 | 직접 P2P 연결, 수신 승인, 파일 분할 전송·진행률·취소·SHA-256 검증 및 원격 화면의 한국어·영어 전환 구현 |
 | 배포 / 자동화 테스트 | Docker 시그널링 서버와 자동화 테스트 구성, Windows 설치 패키지 미구성 |
 
-다음 정리 대상은 프리셋 변경 시 단축키 재등록, 클립보드 보관 개수 정책 통일, 오디오 환경별 동작 검증, 설치·배포 구성입니다. 현재 클립보드 서비스의 메모리 보관 기준은 일반 항목 1,000개, 저장소의 정리 기준은 일반 항목 300개이며 시작 시 조회도 최대 300개여서 통일이 필요합니다.
+다음 정리 대상은 클립보드 보관 개수 정책 통일, 오디오 환경별 동작 검증, 설치·배포 구성입니다. 현재 클립보드 서비스의 메모리 보관 기준은 일반 항목 1,000개, 저장소의 정리 기준은 일반 항목 300개이며 시작 시 조회도 최대 300개여서 통일이 필요합니다.
 
 ### 다운로드 관리자와 화면 검증
 
@@ -270,10 +271,10 @@ WindowWise is a WPF app that helps you find copied text and links, save audio se
 
 ### Window Audio Manager
 
-- **Output devices.** See the current default output device, the names and status of other output devices, and device changes.
-- **Volume controls.** Adjust the default output device and individual device volumes with sliders.
+- **Output device status.** The status card shows the default output device, its volume, and whether it is muted.
+- **Volume and mute controls.** Adjust or mute the default output device and individual output devices.
 - **Presets.** Save device volumes and the default output device. You can edit, overwrite, apply, or delete a preset. Changes to the Windows default output device target the Multimedia role.
-- **Global shortcuts.** The first nine presets use `Ctrl + Alt + 1` through `Ctrl + Alt + 9`.
+- **Global shortcuts.** The first nine preset cards show `Ctrl + Alt + 1` through `Ctrl + Alt + 9`. Shortcut assignments update as soon as the preset list changes.
 - **Device change notification.** A brief overlay appears near the bottom of the screen when the default output device changes.
 
 ### Smart Download File Manager
@@ -287,6 +288,7 @@ WindowWise is a WPF app that helps you find copied text and links, save audio se
 
 - **Local sharing.** Send and receive files with devices on the same network.
 - **Remote sharing.** Sign in, share a room code, and transfer files over a WebRTC DataChannel. Cloudflare TURN relays the transfer when a direct connection is unavailable. [Remote sharing and connection checks](docs/webrtc-datachannel.md)
+- **Share with an Android phone.** Create a room on either device and enter its code on the other. Pick files to share from the phone or select files to receive from the PC's share list.
 
 ### Overview and system tray
 
@@ -298,7 +300,9 @@ Double-click the tray icon or right-click it and select **Open** to reopen the w
 
 ### Display language
 
-Use the **한국어 / English** selector in the top-right corner to change the display language for Overview, Smart Clipboard, Audio Manager, Download Manager, local and remote sharing, the account menu, and the sign-in window. Drop's language selector uses the same setting. Open screens and progress messages update immediately while existing connections stay active. File names, email addresses, clipboard content, and the names and rule conditions you enter appear as entered.
+On Windows, use the **한국어 / English** selector in the top-right corner to change the display language for Overview, Smart Clipboard, Audio Manager, Download Manager, Drop, the account menu, and the sign-in window. In Korean, Drop appears as **윈도우와이즈 드롭** in the sidebar and Overview. Drop's language selector uses the same setting. Open screens and transfer status messages update immediately. File names, email addresses, clipboard content, and the names and rule conditions you enter appear as entered.
+
+On Android, WindowWise Drop shows sign-in, room creation and joining, file sending and receiving, and transfer status in Korean when the device display language is Korean. It uses English for other device languages.
 
 The selected language is stored in `%LOCALAPPDATA%\WindowWise\language.json` and restored on the next launch. The default language is English. Shared translations live in `src/WindowWise.App/Localization/App.en.json` and `App.ko.json`. Remote transfer status and error messages use the existing `RemoteSharing.*.json` catalogs.
 
@@ -403,8 +407,6 @@ The app uses `https://drop.datbl.com/me` for sign-in verification and `wss://dro
 3. Select **Apply** on a saved preset to restore its volumes and default output device. Selecting **Save** on an existing preset overwrites it with the current configuration.
 4. Apply registered presets with `Ctrl + Alt + number`. Windows may reject registration if another app already uses the shortcut.
 
-Preset changes currently leave existing shortcut registrations in place. Restart WindowWise after changes such as deleting a preset to refresh the mappings.
-
 ## Data storage and protection
 
 Clipboard history, category rules, and audio presets are stored in a per-user local database.
@@ -464,13 +466,13 @@ The desktop app uses `Views/MainWindow.xaml`. The older `MainWindow.xaml` and co
 | Area | Status |
 | --- | --- |
 | Smart Clipboard | History, search, favorites, categories, and sensitive content handling |
-| Window Audio Manager | Device display, volume controls, presets, shortcuts, and change notifications |
+| Window Audio Manager | Output status card, volume and mute controls, presets, live shortcut updates, and device change notifications |
 | Download Manager | Multi-select, batch moves, name-based automatic moves, progress, and undo |
 | Overview and tray | Tool navigation, close-to-tray notice, and app exit |
 | Remote sharing | Direct P2P connections, receiver approval, chunked file transfers, progress, cancellation, SHA-256 verification, and Korean and English UI |
 | Deployment and automation | Docker signaling server and automated tests are in place. The Windows installer is pending. |
 
-Open work includes refreshing shortcuts when presets change, aligning clipboard retention limits, checking audio behavior across devices, and packaging the app for distribution. The clipboard service keeps up to 1,000 ordinary items in memory. The repository retains up to 300 ordinary items, and startup loads at most 300 items.
+Open work includes aligning clipboard retention limits, checking audio behavior across devices, and packaging the app for distribution. The clipboard service keeps up to 1,000 ordinary items in memory. The repository retains up to 300 ordinary items, and startup loads at most 300 items.
 
 ### Download Manager and UI checks
 

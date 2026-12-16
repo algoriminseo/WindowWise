@@ -76,12 +76,12 @@
                     <Button x:Name="FileSharingButton" Click="FileSharingButton_Click" Style="{StaticResource NavigationButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Width="28" FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE72D;" />
-                            <TextBlock Text="WindowWise Drop" />
+                            <TextBlock Text="{loc:T Common.WindowWiseDrop}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
 
-                <TextBlock Grid.Row="2" Margin="26,10,0,18" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="WindowWise 0.1.0" />
+                <TextBlock Grid.Row="2" Margin="26,10,0,18" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="WindowWise 0.0.1" />
             </Grid>
         </Border>
 

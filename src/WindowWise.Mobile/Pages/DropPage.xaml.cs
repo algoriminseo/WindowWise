@@ -1,3 +1,4 @@
+using static WindowWise.Mobile.Localization.MobileText;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -29,11 +30,11 @@ public partial class DropPage : ContentPage
         BindableLayout.SetItemsSource(ShareList, _shared);
         BindableLayout.SetItemsSource(PeerList, _peer);
         _shared.CollectionChanged += (_, _) => UpdateShare();
-        RouteLabel.Text = session.Relayed ? "Relay" : "Direct";
-        LinkState.Text = "● Connected";
+        RouteLabel.Text = session.Relayed ? T("Relay") : T("Direct");
+        LinkState.Text = T("Connected");
         _files.ProgressChanged += (_, progress) => MainThread.BeginInvokeOnMainThread(() => ShowProgress(progress));
         _files.RemoteFilesChanged += (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = RefreshPeerAsync());
-        session.Closed += (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = LeaveAsync("Your PC disconnected."));
+        session.Closed += (_, _) => MainThread.BeginInvokeOnMainThread(() => _ = LeaveAsync(T("PcDisconnected")));
         UpdateShare();
         UpdateSelection();
         SelectTab(send: false);
@@ -54,7 +55,7 @@ public partial class DropPage : ContentPage
         _receive?.Cancel();
         DropSession.Current = null;
         await _session.DisposeAsync();
-        if (reason is not null) await DisplayAlertAsync("Disconnected", reason, "OK");
+        if (reason is not null) await DisplayAlertAsync(T("Disconnected"), reason, T("Ok"));
         Navigation.InsertPageBefore(new ConnectPage(), this);
         await Navigation.PopAsync(false);
     }
@@ -99,15 +100,15 @@ public partial class DropPage : ContentPage
         }
         catch (Exception exception) when (!_leaving)
         {
-            ShowMessage($"Could not load the PC's files: {exception.Message}", error: true);
+            ShowMessage(T("LoadFailed", exception.Message), error: true);
         }
         UpdateSelection();
     }
 
     private void PeerEmpty(bool empty)
     {
-        if (!empty) { if (DoneLabel.Text.StartsWith("Nothing", StringComparison.Ordinal)) DoneLabel.IsVisible = false; return; }
-        ShowMessage("Nothing shared yet. Add files to the share list on your PC and start sharing.", error: false);
+        if (!empty) { if (DoneLabel.Text == T("NothingShared")) DoneLabel.IsVisible = false; return; }
+        ShowMessage(T("NothingShared"), error: false);
     }
 
     private void Peer_Tapped(object? sender, TappedEventArgs e)
@@ -120,10 +121,10 @@ public partial class DropPage : ContentPage
     private void UpdateSelection()
     {
         var selected = _peer.Where(f => f.IsSelected).ToList();
-        SelectionSummary.Text = $"{selected.Count} of {_peer.Count} selected";
+        SelectionSummary.Text = T("SelectionCount", selected.Count, _peer.Count);
         ReceiveButton.IsEnabled = selected.Count > 0;
-        ReceiveButton.Text = selected.Count == 0 ? "Select files to receive"
-            : $"↓  Receive {selected.Count} file{(selected.Count == 1 ? "" : "s")} · {FileItem.Format(selected.Sum(f => f.Size))}";
+        ReceiveButton.Text = selected.Count == 0 ? T("SelectToReceive")
+            : T("ReceiveCount", FileCount(selected.Count), FileItem.Format(selected.Sum(f => f.Size)));
     }
 
     private async void Receive_Clicked(object? sender, EventArgs e)
@@ -132,7 +133,7 @@ public partial class DropPage : ContentPage
         if (queue.Count == 0) return;
         using var receive = _receive = new CancellationTokenSource();
         SelectTab(send: false);
-        RouteLabel.Text = "Receiving";
+        RouteLabel.Text = T("Receiving");
         TotalTile.Text = FileItem.Format(queue.Sum(f => f.Size));
         int saved = 0;
         string? failure = null;
@@ -159,11 +160,11 @@ public partial class DropPage : ContentPage
         }
         _receive = null;
         _receiving = null;
-        RouteLabel.Text = _session.Relayed ? "Relay" : "Direct";
-        if (failure is not null) ShowMessage($"Download failed. {failure}", error: true);
+        RouteLabel.Text = _session.Relayed ? T("Relay") : T("Direct");
+        if (failure is not null) ShowMessage(T("ReceiveFailed", failure), error: true);
         else if (receive.IsCancellationRequested)
-            ShowMessage("Canceled. Downloading the same file again continues where it stopped.", error: false);
-        else ShowMessage($"✓ Saved {saved} file{(saved == 1 ? "" : "s")} to Downloads/WindowWise", error: false, success: true);
+            ShowMessage(T("ReceiveCanceled"), error: false);
+        else ShowMessage(T("SavedToDownloads", FileCount(saved)), error: false, success: true);
         UpdateSelection();
         SelectTab(send: SendPanel.IsVisible);
     }
@@ -177,7 +178,7 @@ public partial class DropPage : ContentPage
             if (_receiving is null || progress.Name != _receiving.Name) return;
             if (progress.State == RemoteTransferState.Retrying)
             {
-                SpeedLabel.Text = "Retrying…";
+                SpeedLabel.Text = T("Retrying");
                 return;
             }
             ShowRing(progress.Bytes, progress.Total);
@@ -187,13 +188,7 @@ public partial class DropPage : ContentPage
         var item = _shared.FirstOrDefault(f => f.Name == progress.Name);
         if (item is null) return;
         int percent = progress.Total == 0 ? 100 : (int)(progress.Bytes * 100 / progress.Total);
-        item.Status = progress.State switch
-        {
-            RemoteTransferState.Sent => $"{item.SizeText} · sent",
-            RemoteTransferState.Sending => $"PC is downloading · {percent}%",
-            RemoteTransferState.Failed or RemoteTransferState.Canceled => $"{item.SizeText} · stopped",
-            _ => item.Status
-        };
+        item.SetTransferStatus(progress.State, percent);
     }
 
     private void ShowRing(long bytes, long total)
@@ -201,7 +196,7 @@ public partial class DropPage : ContentPage
         double fraction = total == 0 ? 1 : (double)bytes / total;
         Ring.Progress = fraction;
         PercentLabel.Text = ((int)(fraction * 100)).ToString();
-        TransferBytes.Text = $"{FileItem.Format(bytes)} of {FileItem.Format(total)}";
+        TransferBytes.Text = T("ByteProgress", FileItem.Format(bytes), FileItem.Format(total));
         // Speed over the last second or more, so the number does not jump on every chunk.
         double seconds = _speedClock.Elapsed.TotalSeconds;
         if (seconds >= 1 && bytes > _speedBytes)
@@ -212,14 +207,14 @@ public partial class DropPage : ContentPage
             _speedBytes = bytes;
             _speedClock.Restart();
         }
-        else if (_speedBytes == 0 && seconds < 1) { SpeedLabel.Text = "Starting…"; LeftTile.Text = "—"; }
+        else if (_speedBytes == 0 && seconds < 1) { SpeedLabel.Text = T("Starting"); LeftTile.Text = "—"; }
     }
 
     private static string FormatDuration(double seconds) => seconds switch
     {
-        < 60 => $"{Math.Ceiling(seconds)} s",
-        < 3600 => $"{Math.Ceiling(seconds / 60)} min",
-        _ => $"{seconds / 3600:0.0} h"
+        < 60 => T("Seconds", Math.Ceiling(seconds)),
+        < 3600 => T("Minutes", Math.Ceiling(seconds / 60)),
+        _ => T("Hours", seconds / 3600)
     };
 
     private void ShowNext(FileItem? next)
@@ -247,7 +242,7 @@ public partial class DropPage : ContentPage
     {
         IEnumerable<FileResult?>? picked;
         try { picked = await FilePicker.Default.PickMultipleAsync(); }
-        catch (Exception exception) { await DisplayAlertAsync("Could not add files", exception.Message, "OK"); return; }
+        catch (Exception exception) { await DisplayAlertAsync(T("AddFailed"), exception.Message, T("Ok")); return; }
         var paths = picked?.Where(f => f is not null).Select(f => f!.FullPath).ToList() ?? [];
         if (paths.Count == 0) return;
         ChangeShares(() =>
@@ -282,13 +277,13 @@ public partial class DropPage : ContentPage
     private void UpdateShare()
     {
         for (int i = 0; i < _shared.Count; i++) _shared[i].ShowDivider = i < _shared.Count - 1;
-        ShareSummary.Text = $"{_shared.Count} file{(_shared.Count == 1 ? "" : "s")} · {FileItem.Format(_shared.Sum(f => f.Size))}";
+        ShareSummary.Text = T("ShareStats", FileCount(_shared.Count), FileItem.Format(_shared.Sum(f => f.Size)));
     }
 
     private void Visible_Toggled(object? sender, ToggledEventArgs e)
     {
         _session.Shares.IsSharing = e.Value;
-        VisibleHint.Text = e.Value ? "● Your PC can download these" : "Turn on so your PC can download these";
+        VisibleHint.Text = e.Value ? T("PcCanReceive") : T("VisibilityHint");
         VisibleHint.TextColor = e.Value ? Color("Success") : Color("Muted");
     }
 
@@ -310,6 +305,7 @@ public sealed class FileItem : INotifyPropertyChanged
     };
     private bool _selected, _divider;
     private string? _status;
+    private RemoteTransferState? _transferState;
 
     public FileItem(string name, long size, SharedFileInfo? info = null)
     {
@@ -317,7 +313,7 @@ public sealed class FileItem : INotifyPropertyChanged
         Size = size;
         Info = info;
         string ext = Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
-        Extension = ext.Length == 0 ? "FILE" : ext[..Math.Min(3, ext.Length)];
+        Extension = ext.Length == 0 ? T("FileBadge") : ext[..Math.Min(3, ext.Length)];
         string color = TypeColors.TryGetValue(ext, out var c) ? c : "#C9D2E4";
         TileText = Color.FromArgb(color);
         TileFill = TileText.WithAlpha(0.15f);
@@ -332,9 +328,21 @@ public sealed class FileItem : INotifyPropertyChanged
     public Color TileFill { get; }
     public Color TileText { get; }
 
-    public string? Status { get => _status; set { _status = value; Changed(nameof(Subtitle)); Changed(nameof(SubtitleColor)); } }
+    public void SetTransferStatus(RemoteTransferState state, int percent)
+    {
+        _status = state switch
+        {
+            RemoteTransferState.Sent => T("Sent", SizeText),
+            RemoteTransferState.Sending => T("SendingToPc", percent),
+            RemoteTransferState.Failed or RemoteTransferState.Canceled => T("TransferStopped", SizeText),
+            _ => _status
+        };
+        _transferState = state;
+        Changed(nameof(Subtitle));
+        Changed(nameof(SubtitleColor));
+    }
     public string Subtitle => _status ?? SizeText;
-    public Color SubtitleColor => _status?.StartsWith("PC is", StringComparison.Ordinal) == true ? Color.FromArgb("#A9C0FF") : Color.FromArgb("#8F9BB8");
+    public Color SubtitleColor => _transferState == RemoteTransferState.Sending ? Color.FromArgb("#A9C0FF") : Color.FromArgb("#8F9BB8");
 
     public bool ShowDivider { get => _divider; set { _divider = value; Changed(); } }
     public bool IsSelected

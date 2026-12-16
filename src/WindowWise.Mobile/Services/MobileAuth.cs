@@ -1,3 +1,4 @@
+using static WindowWise.Mobile.Localization.MobileText;
 using Duende.IdentityModel.Client;
 using Duende.IdentityModel.OidcClient;
 
@@ -31,15 +32,15 @@ public sealed class MobileAuth
     {
         var result = await _client.LoginAsync(new LoginRequest
         {
-            FrontChannelExtraParameters = new Parameters { { "audience", Audience } }
+            FrontChannelExtraParameters = new Parameters { { "audience", Audience }, { "ui_locales", Language } }
         }, cancellationToken);
         if (result.IsError || string.IsNullOrWhiteSpace(result.AccessToken))
-            throw new InvalidOperationException(result.Error == "UserCancel" ? "Sign-in was canceled." : "Sign-in could not be completed.");
+            throw new InvalidOperationException(result.Error == "UserCancel" ? T("SignInCanceled") : T("SignInFailed"));
         _accessToken = result.AccessToken;
         _expiresAt = result.AccessTokenExpiration;
         DisplayName = result.User?.FindFirst("name")?.Value ?? result.User?.FindFirst("email")?.Value;
     }
 
     public string GetAccessToken() => IsSignedIn ? _accessToken!
-        : throw new InvalidOperationException("Your sign-in has expired. Sign in again.");
+        : throw new InvalidOperationException(T("SignInExpired"));
 }

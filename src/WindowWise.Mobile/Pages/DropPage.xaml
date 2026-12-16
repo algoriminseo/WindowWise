@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:WindowWise.Mobile.Localization"
              xmlns:local="clr-namespace:WindowWise.Mobile.Pages"
              xmlns:controls="clr-namespace:WindowWise.Mobile.Controls"
              x:Class="WindowWise.Mobile.Pages.DropPage"
@@ -58,12 +59,12 @@
         <Grid Grid.Column="1">
           <Line X1="0" Y1="1" X2="400" Y2="1" Stroke="{StaticResource Primary}" StrokeThickness="2" StrokeDashArray="2.5,2.5" VerticalOptions="Center" />
           <Border BackgroundColor="#182650" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="8,2" HorizontalOptions="Center" VerticalOptions="Center">
-            <Label x:Name="RouteLabel" Text="Direct" FontSize="10.5" FontAttributes="Bold" TextColor="#A9C0FF" />
+            <Label x:Name="RouteLabel" Text="{loc:Text Key=Direct}" FontSize="10.5" FontAttributes="Bold" TextColor="#A9C0FF" />
           </Border>
         </Grid>
         <VerticalStackLayout Grid.Column="2" VerticalOptions="Center" Spacing="0">
-          <Label Text="Your PC" FontSize="12.5" FontAttributes="Bold" HorizontalOptions="End" />
-          <Label x:Name="LinkState" Text="● Connected" FontSize="11" TextColor="{StaticResource Success}" HorizontalOptions="End" />
+          <Label Text="{loc:Text Key=YourPc}" FontSize="12.5" FontAttributes="Bold" HorizontalOptions="End" />
+          <Label x:Name="LinkState" Text="{loc:Text Key=Connected}" FontSize="11" TextColor="{StaticResource Success}" HorizontalOptions="End" />
         </VerticalStackLayout>
         <Border Grid.Column="3" WidthRequest="34" HeightRequest="34" BackgroundColor="{StaticResource PrimarySoft}" StrokeThickness="0" StrokeShape="RoundRectangle 11">
           <Image Source="icon_desktop.png" WidthRequest="20" HeightRequest="18" />
@@ -74,8 +75,8 @@
     <!-- Send / Receive switch. -->
     <Border Grid.Row="1" Style="{StaticResource GlassCard}" StrokeShape="RoundRectangle 16" Padding="4" Margin="0,16,0,0">
       <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-        <Button x:Name="SendTab" Text="↑  Send" Style="{StaticResource SegmentButton}" Clicked="SendTab_Clicked" />
-        <Button x:Name="ReceiveTab" Grid.Column="1" Text="↓  Receive" Style="{StaticResource SegmentButton}" Clicked="ReceiveTab_Clicked" />
+        <Button x:Name="SendTab" Text="{loc:Text Key=Send}" Style="{StaticResource SegmentButton}" Clicked="SendTab_Clicked" />
+        <Button x:Name="ReceiveTab" Grid.Column="1" Text="{loc:Text Key=Receive}" Style="{StaticResource SegmentButton}" Clicked="ReceiveTab_Clicked" />
       </Grid>
     </Border>
 
@@ -89,13 +90,13 @@
               <Image Source="icon_plus.png" WidthRequest="18" HeightRequest="18" />
             </Border>
             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-              <Label Text="Add photos or files" FontSize="14.5" FontAttributes="Bold" />
-              <Label Text="Only files you add are visible to your PC" Style="{StaticResource Caption}" FontSize="12" />
+              <Label Text="{loc:Text Key=AddFiles}" FontSize="14.5" FontAttributes="Bold" />
+              <Label Text="{loc:Text Key=ShareHint}" Style="{StaticResource Caption}" FontSize="12" />
             </VerticalStackLayout>
           </Grid>
         </Border>
         <Grid ColumnDefinitions="*,Auto" Margin="0,18,0,10">
-          <Label Text="Shared with PC" Style="{StaticResource Section}" />
+          <Label Text="{loc:Text Key=SharedFiles}" Style="{StaticResource Section}" />
           <Label x:Name="ShareSummary" Grid.Column="1" Style="{StaticResource Caption}" VerticalOptions="End" />
         </Grid>
         <Border Style="{StaticResource GlassCard}" Padding="12,2">
@@ -104,8 +105,8 @@
         <Border Style="{StaticResource GlassCard}" Padding="16,12" Margin="0,14,0,0">
           <Grid ColumnDefinitions="*,Auto">
             <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-              <Label Text="Visible to your PC" FontSize="14.5" FontAttributes="Bold" />
-              <Label x:Name="VisibleHint" Text="Turn on so your PC can download these" Style="{StaticResource Caption}" FontSize="12" />
+              <Label Text="{loc:Text Key=VisibleToPc}" FontSize="14.5" FontAttributes="Bold" />
+              <Label x:Name="VisibleHint" Text="{loc:Text Key=VisibilityHint}" Style="{StaticResource Caption}" FontSize="12" />
             </VerticalStackLayout>
             <Switch x:Name="VisibleSwitch" Grid.Column="1" Toggled="Visible_Toggled" VerticalOptions="Center" />
           </Grid>
@@ -117,7 +118,7 @@
     <ScrollView x:Name="ReceivePanel" Grid.Row="2" Margin="0,14,0,0" IsVisible="False">
       <VerticalStackLayout>
         <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,10">
-          <Label Text="Files on your PC" Style="{StaticResource Section}" />
+          <Label Text="{loc:Text Key=FilesOnPc}" Style="{StaticResource Section}" />
           <Label x:Name="SelectionSummary" Grid.Column="1" Style="{StaticResource Caption}" VerticalOptions="End" />
         </Grid>
         <Border Style="{StaticResource GlassCard}" Padding="12,2">
@@ -136,20 +137,20 @@
             <Label x:Name="PercentLabel" Text="0" FontSize="52" FontAttributes="Bold" CharacterSpacing="-1" />
             <Label Text="%" FontSize="22" TextColor="{StaticResource Muted}" VerticalOptions="End" Margin="0,0,0,10" />
           </HorizontalStackLayout>
-          <Label x:Name="SpeedLabel" Text="2.4 MB/s" FontSize="13" FontAttributes="Bold" TextColor="#A9C0FF" HorizontalOptions="Center" />
+          <Label x:Name="SpeedLabel" FontSize="13" FontAttributes="Bold" TextColor="#A9C0FF" HorizontalOptions="Center" />
         </VerticalStackLayout>
       </Grid>
       <Label x:Name="TransferName" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center" Margin="0,18,0,0" LineBreakMode="MiddleTruncation" />
       <Label x:Name="TransferBytes" Style="{StaticResource Caption}" FontSize="13" HorizontalOptions="Center" Margin="0,3,0,0" />
       <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,18,0,0">
         <Border Style="{StaticResource GlassCard}" Padding="6,11">
-          <VerticalStackLayout><Label x:Name="FilesTile" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center" /><Label Text="files" Style="{StaticResource Caption}" FontSize="11" HorizontalOptions="Center" /></VerticalStackLayout>
+          <VerticalStackLayout><Label x:Name="FilesTile" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center" /><Label Text="{loc:Text Key=Files}" Style="{StaticResource Caption}" FontSize="11" HorizontalOptions="Center" /></VerticalStackLayout>
         </Border>
         <Border Grid.Column="1" Style="{StaticResource GlassCard}" Padding="6,11">
-          <VerticalStackLayout><Label x:Name="LeftTile" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center" /><Label Text="left" Style="{StaticResource Caption}" FontSize="11" HorizontalOptions="Center" /></VerticalStackLayout>
+          <VerticalStackLayout><Label x:Name="LeftTile" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center" /><Label Text="{loc:Text Key=TimeLeft}" Style="{StaticResource Caption}" FontSize="11" HorizontalOptions="Center" /></VerticalStackLayout>
         </Border>
         <Border Grid.Column="2" Style="{StaticResource GlassCard}" Padding="6,11">
-          <VerticalStackLayout><Label x:Name="TotalTile" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center" /><Label Text="total" Style="{StaticResource Caption}" FontSize="11" HorizontalOptions="Center" /></VerticalStackLayout>
+          <VerticalStackLayout><Label x:Name="TotalTile" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center" /><Label Text="{loc:Text Key=Total}" Style="{StaticResource Caption}" FontSize="11" HorizontalOptions="Center" /></VerticalStackLayout>
         </Border>
       </Grid>
       <Border x:Name="NextCard" Style="{StaticResource GlassCard}" Padding="12,10" Margin="0,14,0,0">
@@ -162,7 +163,7 @@
             <Label x:Name="NextSize" Style="{StaticResource Caption}" />
           </VerticalStackLayout>
           <Border Grid.Column="2" BackgroundColor="{StaticResource Glass}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="8,4" VerticalOptions="Center">
-            <Label Text="Next" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource Muted}" />
+            <Label Text="{loc:Text Key=Next}" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource Muted}" />
           </Border>
         </Grid>
       </Border>
@@ -171,7 +172,7 @@
     <!-- Bottom action for the receive side. -->
     <Grid Grid.Row="3" Margin="0,14,0,0">
       <Button x:Name="ReceiveButton" Style="{StaticResource GoButton}" Clicked="Receive_Clicked" />
-      <Button x:Name="CancelButton" Text="Cancel" Style="{StaticResource GhostButton}" IsVisible="False" Clicked="Cancel_Clicked" />
+      <Button x:Name="CancelButton" Text="{loc:Text Key=Cancel}" Style="{StaticResource GhostButton}" IsVisible="False" Clicked="Cancel_Clicked" />
     </Grid>
   </Grid>
 </ContentPage>

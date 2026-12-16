@@ -1,3 +1,4 @@
+using static WindowWise.Mobile.Localization.MobileText;
 using SIPSorcery.Net;
 using WindowWise.Services;
 
@@ -30,15 +31,15 @@ public sealed class DropSession : IAsyncDisposable
         string accessToken = MobileAuth.Current.GetAccessToken();
         var signaling = _signaling = new RemoteSignalingClient();
         using var pairing = new RoomPairingSession(signaling);
-        stage("Connecting to the server…");
+        stage(T("ConnectingServer"));
         await signaling.ConnectAsync(SignalingServer, Guid.NewGuid().ToString("N"), token, accessToken);
 
         RoomEntry entry = await pairing.JoinAsync(code, token);
         if (code is null) roomCreated?.Invoke(entry.Code);
-        stage(code is null ? "Waiting for your PC to join…" : "Waiting for your PC…");
+        stage(code is null ? T("WaitingToJoin") : T("WaitingForPc"));
         RoomMatch match = await pairing.WaitForPeerAsync(token);
 
-        stage("Connecting directly…");
+        stage(T("ConnectingDirectly"));
         // Same public STUN server as the desktop app's default, so a direct path can cross home routers.
         var direct = Prepare(signaling, match, entry, IceServerSettings.CreateStun("stun:stun.cloudflare.com:3478"), attempt: 1);
         await pairing.ReadyAsync(entry.SessionId, token);
@@ -46,7 +47,7 @@ public sealed class DropSession : IAsyncDisposable
         bool useTurn = await pairing.ResolveDirectAttemptAsync(entry.SessionId, opened, token);
         if (useTurn)
         {
-            stage("Direct path blocked. Connecting through the relay…");
+            stage(T("ConnectingThroughRelay"));
             await DisposeTransportAsync();
             var endpoint = TurnCredentialsClient.ResolveEndpoint("", SignalingServer.ToString());
             var turn = await new TurnCredentialsClient().FetchAsync(endpoint, accessToken, relayOnly: true, token);

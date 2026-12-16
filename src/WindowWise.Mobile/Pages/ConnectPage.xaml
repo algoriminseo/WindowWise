@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:WindowWise.Mobile.Localization"
              x:Class="WindowWise.Mobile.Pages.ConnectPage">
   <Grid RowDefinitions="*,Auto" Padding="20,16,20,26">
     <ScrollView>
@@ -20,8 +21,8 @@
             <Image Source="icon_drop.png" WidthRequest="30" HeightRequest="30" />
           </Border>
         </Grid>
-        <Label Text="Connect to your PC" Style="{StaticResource Title}" HorizontalOptions="Center" Margin="0,22,0,0" />
-        <Label Text="Open Drop on your PC and create a room.&#10;Enter the 20-character code below." Style="{StaticResource Caption}"
+        <Label Text="{loc:Text Key=Connect}" Style="{StaticResource Title}" HorizontalOptions="Center" Margin="0,22,0,0" />
+        <Label Text="{loc:Text Key=EnterCodeHint}" Style="{StaticResource Caption}"
                FontSize="14" HorizontalTextAlignment="Center" LineHeight="1.35" Margin="0,8,0,0" />
 
         <!-- The code shows as five groups of four. A transparent text box on top takes the input. -->
@@ -34,14 +35,14 @@
 
         <Grid ColumnDefinitions="*,Auto,*" Margin="4,22">
           <BoxView HeightRequest="1" Color="{StaticResource Divider}" VerticalOptions="Center" />
-          <Label Grid.Column="1" Text="or" Style="{StaticResource Caption}" TextColor="{StaticResource Faint}" Margin="12,0" />
+          <Label Grid.Column="1" Text="{loc:Text Key=Or}" Style="{StaticResource Caption}" TextColor="{StaticResource Faint}" Margin="12,0" />
           <BoxView Grid.Column="2" HeightRequest="1" Color="{StaticResource Divider}" VerticalOptions="Center" />
         </Grid>
 
-        <Button x:Name="CreateButton" Text="＋  Create a room on this phone" Style="{StaticResource GhostButton}" HeightRequest="50" CornerRadius="25" Clicked="Create_Clicked" />
+        <Button x:Name="CreateButton" Text="{loc:Text Key=CreateRoom}" Style="{StaticResource GhostButton}" HeightRequest="50" CornerRadius="25" Clicked="Create_Clicked" />
         <Border x:Name="CreatedCard" Style="{StaticResource GlassCard}" Padding="16" Margin="0,14,0,0" IsVisible="False">
           <VerticalStackLayout Spacing="6">
-            <Label Text="Enter this code on your PC" Style="{StaticResource Caption}" />
+            <Label Text="{loc:Text Key=EnterCodeOnPc}" Style="{StaticResource Caption}" />
             <Label x:Name="CreatedCode" FontFamily="monospace" FontSize="19" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
           </VerticalStackLayout>
         </Border>
@@ -49,10 +50,10 @@
           <ActivityIndicator x:Name="Busy" IsRunning="True" WidthRequest="18" HeightRequest="18" />
           <Label x:Name="StatusText" Style="{StaticResource Caption}" VerticalOptions="Center" />
         </HorizontalStackLayout>
-        <Label Text="Files go directly between devices. Nothing is stored on a server." Style="{StaticResource Caption}"
+        <Label Text="{loc:Text Key=TransferPrivacy}" Style="{StaticResource Caption}"
                FontSize="12" TextColor="{StaticResource Faint}" HorizontalTextAlignment="Center" Margin="0,14,0,0" />
       </VerticalStackLayout>
     </ScrollView>
-    <Button x:Name="JoinButton" Grid.Row="1" Text="Join room" Style="{StaticResource GoButton}" IsEnabled="False" Clicked="Join_Clicked" />
+    <Button x:Name="JoinButton" Grid.Row="1" Text="{loc:Text Key=JoinRoom}" Style="{StaticResource GoButton}" IsEnabled="False" Clicked="Join_Clicked" />
   </Grid>
 </ContentPage>
