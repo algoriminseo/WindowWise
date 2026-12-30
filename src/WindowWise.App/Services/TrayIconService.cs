@@ -1,7 +1,7 @@
 using WindowWise.Localization;
 using System;
-using System.Collections.Generic;
-using System.Text;
+using System.IO;
+using System.Windows;
 using Forms = System.Windows.Forms;
 using Drawing = System.Drawing;
 namespace WindowWise.Services
@@ -21,7 +21,7 @@ namespace WindowWise.Services
             _contextMenu.Items.Add(openItem);
             _contextMenu.Items.Add(exitItem);
             AppText.Current.Track(this, static tray => tray.RefreshLanguage());
-            _icon = Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? throw new InvalidOperationException("Application icon can not be loaded");
+            _icon = LoadTrayIcon();
             _notifyIcon = new Forms.NotifyIcon()
             {
                 Icon = _icon,
@@ -30,6 +30,36 @@ namespace WindowWise.Services
                 Visible = true
             };
             _notifyIcon.DoubleClick += (_, _) => showWindow();
+        }
+        private static Drawing.Icon LoadTrayIcon()
+        {
+            if (Application.Current is not null)
+            {
+                try
+                {
+                    var resource = Application.GetResourceStream(
+                        new Uri("pack://application:,,,/WindowWise;component/Assets/WindowWiseIcon.ico", UriKind.Absolute));
+                    if (resource is not null)
+                    {
+                        using Stream stream = resource.Stream;
+                        return new Drawing.Icon(stream);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UriFormatException)
+                {
+                }
+            }
+
+            if (!string.IsNullOrEmpty(Environment.ProcessPath))
+            {
+                Drawing.Icon? extracted = Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath);
+                if (extracted is not null)
+                {
+                    return extracted;
+                }
+            }
+
+            throw new InvalidOperationException("Application icon can not be loaded");
         }
         private void RefreshLanguage()
         {

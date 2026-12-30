@@ -81,7 +81,7 @@
                     </Button>
                 </StackPanel>
 
-                <TextBlock Grid.Row="2" Margin="26,10,0,18" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="WindowWise 0.0.1" />
+                <TextBlock x:Name="AppVersionText" Grid.Row="2" Margin="26,10,0,18" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="WindowWise 0.1.0" />
             </Grid>
         </Border>
 

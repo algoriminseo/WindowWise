@@ -1,3 +1,4 @@
+using System.Reflection;
 using WindowWise.Localization;
 using System.Windows;
 using System.Windows.Controls;
@@ -31,6 +32,7 @@ public partial class MainWindow : Window
     public MainWindow(AudioManagerViewModel audioManagerViewModel, ClipboardHistoryService clipboardHistoryService, ClipboardMonitorService clipboardMonitorService)
     {
         InitializeComponent();
+        AppVersionText.Text = $"WindowWise {GetDisplayVersion()}";
 
 
         _clipboardHistoryService = clipboardHistoryService;
@@ -44,6 +46,21 @@ public partial class MainWindow : Window
         Closing += MainWindow_Closing;
         ShowOverview();
         _downloadOrganizer.Start();
+    }
+
+    private static string GetDisplayVersion()
+    {
+        string? infoVersion = typeof(MainWindow).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion;
+
+        if (!string.IsNullOrWhiteSpace(infoVersion))
+        {
+            int metadataIndex = infoVersion.IndexOf('+', StringComparison.Ordinal);
+            return metadataIndex >= 0 ? infoVersion[..metadataIndex] : infoVersion;
+        }
+
+        return typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
     }
 
     public void ShowSmartClipboard()
