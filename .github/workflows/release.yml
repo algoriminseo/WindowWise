@@ -1,0 +1,192 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build (defaults to v<Directory.Build.props Version>, e.g. v0.1.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify version and tests
+    runs-on: windows-2025
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Resolve and validate release version
+        id: meta
+        shell: pwsh
+        run: |
+          [xml]$propsXml = Get-Content -LiteralPath 'Directory.Build.props' -Raw
+          $propsVersion = $propsXml.SelectSingleNode('/Project/PropertyGroup/Version').InnerText.Trim()
+          if ([string]::IsNullOrWhiteSpace($propsVersion)) {
+            throw "Directory.Build.props is missing a non-empty <Version> element."
+          }
+
+          $eventName = '${{ github.event_name }}'
+          if ($eventName -eq 'workflow_dispatch') {
+            $inputTag = '${{ inputs.tag }}'.Trim()
+            if ([string]::IsNullOrWhiteSpace($inputTag)) {
+              $targetTag = "v$propsVersion"
+            }
+            else {
+              $targetTag = $inputTag
+            }
+          }
+          else {
+            $targetTag = '${{ github.ref_name }}'.Trim()
+          }
+
+          $expectedTag = "v$propsVersion"
+          if ($targetTag -cne $expectedTag) {
+            throw "Release tag '$targetTag' does not match Directory.Build.props version '$expectedTag'."
+          }
+
+          $isPrerelease = if ($propsVersion -match '-') { 'true' } else { 'false' }
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "version=$propsVersion"
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "tag=$targetTag"
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "prerelease=$isPrerelease"
+          Write-Host "Validated release tag $targetTag (version=$propsVersion, prerelease=$isPrerelease)"
+
+      - name: Build Windows desktop app
+        run: dotnet build src/WindowWise.App/WindowWise.App.csproj --configuration Release
+
+      - name: Test audio
+        run: dotnet test tests/WindowWise.AudioTests/WindowWise.AudioTests.csproj --configuration Release
+
+      - name: Test clipboard
+        run: dotnet test tests/WindowWise.ClipboardTests/WindowWise.ClipboardTests.csproj --configuration Release
+
+      - name: Test Drop and TURN
+        run: dotnet run --project tests/WindowWise.TransportTests/WindowWise.TransportTests.csproj --configuration Release
+
+      - name: Test app localization and WPF templates
+        run: dotnet run --project tests/WindowWise.RemoteUiTests/WindowWise.RemoteUiTests.csproj --configuration Release -- --app-language-only
+
+  release:
+    name: Package and create draft release
+    needs: verify
+    runs-on: windows-2025
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          $found = $null -ne (Get-Command iscc -ErrorAction SilentlyContinue) -or
+            (Test-Path -LiteralPath 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe') -or
+            (Test-Path -LiteralPath 'C:\Program Files\Inno Setup 6\ISCC.exe')
+          if (-not $found) {
+            Write-Host "Installing Inno Setup 6 via Chocolatey..."
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to install Inno Setup 6."
+            }
+          }
+          else {
+            Write-Host "Inno Setup 6 is already installed."
+          }
+
+      - name: Build release packages
+        shell: pwsh
+        run: |
+          & .\scripts\Package-Release.ps1 -Version "${{ needs.verify.outputs.version }}"
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windowwise-release-${{ needs.verify.outputs.tag }}
+          path: artifacts/release/*
+
+      - name: Create or update draft GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ needs.verify.outputs.tag }}'
+          $version = '${{ needs.verify.outputs.version }}'
+          $isPrerelease = '${{ needs.verify.outputs.prerelease }}' -eq 'true'
+
+          $assets = @(
+            "artifacts/release/WindowWise-v$version-win-x64.zip",
+            "artifacts/release/WindowWise-Setup-v$version-win-x64.exe",
+            "artifacts/release/SHA256SUMS.txt"
+          )
+
+          foreach ($asset in $assets) {
+            if (-not (Test-Path -LiteralPath $asset)) {
+              throw "Expected release asset not found: $asset"
+            }
+          }
+
+          $previousPref = $ErrorActionPreference
+          $ErrorActionPreference = 'Continue'
+          $viewOutput = gh release view $tag --json isDraft 2>$null
+          $viewExitCode = $LASTEXITCODE
+          $ErrorActionPreference = $previousPref
+
+          if ($viewExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace(($viewOutput | Out-String))) {
+            $releaseInfo = ($viewOutput | Out-String) | ConvertFrom-Json
+            if (-not $releaseInfo.isDraft) {
+              throw "Release '$tag' is already published. Refusing to overwrite published release assets."
+            }
+
+            Write-Host "Updating existing draft release $tag..."
+            gh release upload $tag @assets --clobber
+            if ($LASTEXITCODE -ne 0) {
+              throw "gh release upload failed with exit code $LASTEXITCODE."
+            }
+          }
+          else {
+            Write-Host "Creating draft release $tag..."
+            $createArgs = @(
+              'release', 'create', $tag
+            ) + $assets + @(
+              '--draft',
+              '--title', "WindowWise $tag",
+              '--generate-notes'
+            )
+
+            if ($isPrerelease) {
+              $createArgs += '--prerelease'
+            }
+
+            if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
+              $createArgs += @('--target', '${{ github.sha }}')
+            }
+
+            & gh @createArgs
+            if ($LASTEXITCODE -ne 0) {
+              throw "gh release create failed with exit code $LASTEXITCODE."
+            }
+          }
