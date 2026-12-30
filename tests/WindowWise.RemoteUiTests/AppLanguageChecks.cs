@@ -47,9 +47,7 @@ internal static class AppLanguageChecks
         var protectedItem = new ClipboardInfo { Content = "test", ProtectionState = ProtectionState.Blocked };
         clipboard.DataContext = new { FilteredItems = new[] { item } };
         var room = (TextBox)remote.FindName("RoomBox");
-        var server = (TextBox)remote.FindName("ServerBox");
         room.Text = "partial-room-code";
-        string serverAddress = server.Text;
         ((TextBox)audio.FindName("PresetNameInput")).Text = "My audio preset";
         typeof(FileSharingView).GetMethod("SetStatus", BindingFlags.NonPublic | BindingFlags.Instance)!
             .Invoke(local, [new LocalizedMessage("Downloaded {0} file(s) · {1}", 3, "C:\\My files"), false]);
@@ -80,7 +78,7 @@ internal static class AppLanguageChecks
         Check(((TextBlock)local.FindName("StatusText")).Text == "파일 3개 다운로드 완료 · C:\\My files", "An existing formatted local status is translated without losing its arguments");
         Check(((TextBlock)remote.FindName("StatusText")).Text.Contains("직접", StringComparison.Ordinal), "The current remote connection status switches to Korean");
         Check((string)((Button)secondRemote.FindName("CreateRoomButton")).Content == "룸 만들기", "Every open remote window follows the common language");
-        Check(room.Text == "partial-room-code" && server.Text == serverAddress && ReferenceEquals(fileList.SelectedItem, row), "Language changes preserve room inputs, file rows and selection");
+        Check(room.Text == "partial-room-code" && ReferenceEquals(fileList.SelectedItem, row), "Language changes preserve room inputs, file rows and selection");
         Check(((TextBox)audio.FindName("PresetNameInput")).Text == "My audio preset" && item.Content == userContent && category.Name == "My category", "Typed text and saved user content are not translated");
         Check(protectedItem.DisplayContent == "[민감한 내용 차단됨]", "Computed protection labels use the common language");
         var restored = new AppText();

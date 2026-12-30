@@ -58,21 +58,18 @@ public partial class RemoteFileSharingView : UserControl, IAsyncDisposable
     // Supplies the signed-in user's access token for TURN issuance and signaling. Null means nobody is signed in.
     public Func<CancellationToken, Task<string>>? AccessTokenProvider { get; set; }
 
-    // Use the configured signaling URL when one is supplied through the environment.
     public RemoteFileSharingView()
     {
         InitializeComponent();
         _text = (RemoteSharingText)Resources["RemoteText"];
         _text.Language = AppText.Current.Language;
         AppText.Current.Track(this, static view => view.RefreshLanguage());
-        ServerBox.Text = Environment.GetEnvironmentVariable("WINDOWWISE_SIGNAL_URL") ?? "wss://drop.datbl.com/signal";
         HistoryList.ItemsSource = _history;
         MySharedList.ItemsSource = _mySharedFiles;
         PeerFileList.ItemsSource = _peerFiles;
         DownloadFolderText.Text = _downloadFolder;
         DownloadFolderText.ToolTip = _downloadFolder;
         RenderShareState();
-        TurnApiBox.Text = Environment.GetEnvironmentVariable("WINDOWWISE_TURN_CREDENTIALS_URL") ?? "";
         _diagnosticTimer.Tick += (_, _) => RefreshDiagnostics();
         RefreshDiagnostics();
         UpdateControls();
@@ -91,8 +88,7 @@ public partial class RemoteFileSharingView : UserControl, IAsyncDisposable
             var direct = relayAttempt ? new RTCConfiguration() : ReadDirectConfiguration();
             if (AutoTurnBox.IsChecked == true)
             {
-                var endpoint = TurnCredentialsClient.ResolveEndpoint(TurnApiBox.Text, ServerBox.Text);
-                _diagnosticSettings += $"Credential endpoint: {endpoint.GetLeftPart(UriPartial.Path)}\n";
+                _diagnosticSettings += $"Credential endpoint: {WindowWiseEndpoints.TurnCredentials}\n";
                 string accessToken = await GetAccessTokenAsync(cancellationToken);
                 _diagnosticSecrets = [.. _diagnosticSecrets, accessToken];
                 if (!relayAttempt)
@@ -103,10 +99,10 @@ public partial class RemoteFileSharingView : UserControl, IAsyncDisposable
                 TurnCredentialsResult result;
                 try
                 {
-                    result = await new TurnCredentialsClient().FetchAsync(endpoint, accessToken, relayAttempt, cancellationToken);
+                    result = await new TurnCredentialsClient().FetchAsync(
+                        WindowWiseEndpoints.TurnCredentials, accessToken, relayAttempt, cancellationToken);
                 }
-                catch (TurnCredentialsException exception) when (exception.Code == "turn-not-configured" &&
-                    !relayAttempt && string.IsNullOrWhiteSpace(TurnApiBox.Text))
+                catch (TurnCredentialsException exception) when (exception.Code == "turn-not-configured" && !relayAttempt)
                 {
                     _diagnosticSettings += "TURN is not configured on the connection server. Continuing with direct candidates.\n";
                     return direct;
@@ -278,13 +274,6 @@ public partial class RemoteFileSharingView : UserControl, IAsyncDisposable
     // Pair through signaling before creating the WebRTC transport, then wait for both peers to be ready.
     private async Task ConnectAsync(bool create)
     {
-        if (!Uri.TryCreate(ServerBox.Text.Trim(), UriKind.Absolute, out var server) ||
-            server.Scheme is not ("ws" or "wss") || server.UserInfo.Length > 0 ||
-            server.Fragment.Length > 0)
-        { SetStatus("InvalidServer", true); return; }
-        if (server.Scheme == "ws" && !server.IsLoopback)
-        { SetStatus("RoomSecureServer", true); return; }
-
         string code = RoomPairingSession.NormalizeCode(RoomBox.Text);
         if (!create && !RoomPairingSession.IsValidCode(code))
         { SetStatus("InvalidRoomCode", true); return; }
@@ -302,7 +291,7 @@ public partial class RemoteFileSharingView : UserControl, IAsyncDisposable
             var signaling = _signaling = new RemoteSignalingClient();
             using var pairing = new RoomPairingSession(signaling);
             SetStatus("SignalingConnecting");
-            await signaling.ConnectAsync(server, Guid.NewGuid().ToString("N"), token, accessToken);
+            await signaling.ConnectAsync(WindowWiseEndpoints.Signaling, Guid.NewGuid().ToString("N"), token, accessToken);
 
             RoomEntry entry = await pairing.JoinAsync(create ? null : code, token);
             RoomBox.Text = entry.Code;
@@ -511,14 +500,12 @@ public partial class RemoteFileSharingView : UserControl, IAsyncDisposable
     private void TestWindow_Click(object sender, RoutedEventArgs e)
     {
         var view = new RemoteFileSharingView();
-        view.ServerBox.Text = ServerBox.Text;
         view.RoomBox.Text = RoomBox.Text;
         view.StunBox.Text = StunBox.Text;
         view.TurnBox.Text = TurnBox.Text;
         view.TurnUsernameBox.Text = TurnUsernameBox.Text;
         view.TurnCredentialBox.Password = TurnCredentialBox.Password;
         view.AutoTurnBox.IsChecked = AutoTurnBox.IsChecked;
-        view.TurnApiBox.Text = TurnApiBox.Text;
         view.AccessTokenProvider = AccessTokenProvider;
         view.LanguageBox.SelectedIndex = LanguageBox.SelectedIndex;
         view.TestWindowButton.Visibility = view.BackButton.Visibility = Visibility.Collapsed;
@@ -728,7 +715,7 @@ public partial class RemoteFileSharingView : UserControl, IAsyncDisposable
         bool idle = !_connecting && !_disconnecting && !_shuttingDown;
         AutoTurnFields.Visibility = AutoTurnBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ManualTurnFields.Visibility = AutoTurnBox.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
-        ConnectionFields.IsEnabled = ServerBox.IsEnabled = NetworkFields.IsEnabled = idle && _transport is null;
+        ConnectionFields.IsEnabled = NetworkFields.IsEnabled = idle && _transport is null;
         CreateRoomButton.IsEnabled = ConnectButton.IsEnabled = idle && _transport is null;
         CopyRoomButton.IsEnabled = _shareableRoomCode is not null && !_disconnecting && !_shuttingDown;
         GatherButton.IsEnabled = idle && _transport is null;

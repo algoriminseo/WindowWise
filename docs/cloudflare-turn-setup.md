@@ -48,23 +48,7 @@ curl.exe -i https://drop.datbl.com/me
 
 ## 3. 양쪽 앱에서 설정
 
-앱의 기본 서버 주소는 `https://drop.datbl.com`과 `wss://drop.datbl.com/signal`입니다.
-이전 개발용 주소를 현재 PowerShell에서 설정했다면 아래 명령으로 해제한 뒤 앱을 시작합니다. 설치된 앱은 바로 실행하고 각자 로그인하면 됩니다.
-
-```powershell
-Remove-Item Env:WINDOWWISE_API_URL -ErrorAction SilentlyContinue
-Remove-Item Env:WINDOWWISE_SIGNAL_URL -ErrorAction SilentlyContinue
-Remove-Item Env:WINDOWWISE_TURN_CREDENTIALS_URL -ErrorAction SilentlyContinue
-dotnet run --project .\src\WindowWise.App
-```
-
-원격 파일 공유 화면에서 **고급 연결 설정**을 열어 아래 값을 확인합니다.
-
-| 항목 | 설정 |
-| --- | --- |
-| 연결 서버 주소 | `wss://drop.datbl.com/signal` |
-| 서버에서 접속 정보 자동 받기 | 켜기 — 기본값 |
-| 접속 정보 발급 주소 | 비워 두기 — 연결 서버의 `/turn-credentials`로 자동 결정 |
+앱을 실행하고 양쪽 기기에서 로그인합니다. 앱은 로그인 확인에 `https://drop.datbl.com/me`, 룸 연결에 `wss://drop.datbl.com/signal`을 사용합니다. **서버에서 접속 정보 자동 받기**가 켜져 있으면 `https://drop.datbl.com/turn-credentials`에서 임시 TURN 정보를 받습니다. 이 옵션은 기본으로 켜져 있습니다.
 
 양쪽에서 **연결 환경 확인**을 눌러 `relay` 후보를 확인합니다. 이 작업은 후보만 수집하며 상대 연결을 만들지는 않습니다.
 한쪽은 **룸 만들기 → 코드 복사**를 누르고, 다른 쪽은 받은 코드를 입력해 **룸 참여**를 누릅니다.
@@ -95,8 +79,6 @@ Cloudflare 대신 직접 운영하는 coturn에서 발급하려면 다음 값을
 | `TURN_URLS` | 쉼표로 구분한 TURN 주소 |
 | `TURN_TTL_SECONDS` | 선택. 기본 3600초, 허용 60~86400초 |
 
-`WINDOWWISE_TURN_CREDENTIALS_URL` 환경변수를 설정하면 앱의 발급 주소 입력란에 반영됩니다.
-외부 발급 주소는 HTTPS만 허용하고, 같은 PC의 localhost 발급 주소만 HTTP를 허용합니다.
 백엔드는 로그인 토큰 검증, 분당 30회 발급 API 요청 제한, 응답 `no-store`, upstream 오류 본문 차단을 적용합니다.
 HTTPS를 프록시에서 종료할 경우 origin을 루프백으로 연결하거나 신뢰하는 프록시에 대한 HTTPS 전달 설정이 필요합니다.
 

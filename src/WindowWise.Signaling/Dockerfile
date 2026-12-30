@@ -14,7 +14,7 @@ RUN dotnet publish src/WindowWise.Signaling/WindowWise.Signaling.csproj \
     --output /app/publish \
     /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS final
 WORKDIR /app
 
 

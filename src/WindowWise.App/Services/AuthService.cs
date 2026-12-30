@@ -23,8 +23,6 @@ public interface IAuthService
 public sealed class AuthService : IAuthService
 {
     private const string Audience = "https://windowwise-api";
-    // Override this address with the production HTTPS endpoint before release.
-    private static readonly Uri MeEndpoint = ResolveMeEndpoint();
     private static readonly HttpClient Http = new(
         new HttpClientHandler { AllowAutoRedirect = false })
     {
@@ -69,7 +67,7 @@ public sealed class AuthService : IAuthService
             if (string.IsNullOrWhiteSpace(result.AccessToken))
                 throw new InvalidOperationException("No access token was returned. Check the Auth0 application settings.");
 
-            using var request = new HttpRequestMessage(HttpMethod.Get, MeEndpoint);
+            using var request = new HttpRequestMessage(HttpMethod.Get, WindowWiseEndpoints.Account);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", result.AccessToken);
             using var response = await Http.SendAsync(request, cancellationToken);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
@@ -133,16 +131,6 @@ public sealed class AuthService : IAuthService
         UserId = null;
         Email = null;
         DisplayName = null;
-    }
-
-    private static Uri ResolveMeEndpoint()
-    {
-        string address = Environment.GetEnvironmentVariable("WINDOWWISE_API_URL") ?? "https://drop.datbl.com";
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != "https" && !(uri.Scheme == "http" && uri.IsLoopback)) ||
-            uri.UserInfo.Length > 0 || uri.Query.Length > 0 || uri.Fragment.Length > 0)
-            throw new InvalidOperationException("WINDOWWISE_API_URL must be an HTTPS address or a local HTTP address.");
-        return new Uri(uri.AbsoluteUri.TrimEnd('/') + "/me");
     }
 
     private sealed record MeResponse(string? UserId);

@@ -139,7 +139,7 @@ Windows 로그인 후 자동 시작을 원하면 Docker Desktop의 **Start Docke
 
 공개 주소는 `drop.datbl.com`이며, 이름 있는 Cloudflare Tunnel의 내부 목적지는 `http://signaling:5047`입니다. `127.0.0.1`은 각 컨테이너 자신을 가리킵니다. 서버는 `ReverseProxy__Address`에 지정된 터널 컨테이너의 HTTPS 전달 정보를 신뢰합니다.
 
-앱의 기본 로그인 확인 주소는 `https://drop.datbl.com/me`, 룸 연결 주소는 `wss://drop.datbl.com/signal`입니다. 서버와 터널이 실행 중이면 양쪽 앱에서 로그인하고 룸 코드를 공유합니다. 개발용 환경 변수로 주소를 바꿨다면 해당 값을 해제하거나 원하는 서버 주소로 설정합니다. 상세 접속 흐름은 [Cloudflare TURN 설정](docs/cloudflare-turn-setup.md)을 참고하세요.
+앱은 로그인 확인, 룸 연결, TURN 자격 증명 발급에 각각 `https://drop.datbl.com/me`, `wss://drop.datbl.com/signal`, `https://drop.datbl.com/turn-credentials`를 사용합니다. 서버와 터널이 실행 중이면 양쪽 앱에서 로그인하고 룸 코드를 공유합니다. 상세 접속 흐름은 [Cloudflare TURN 설정](docs/cloudflare-turn-setup.md)을 참고하세요.
 
 ## 사용 흐름
 
@@ -382,7 +382,7 @@ A service you manually stop stays stopped the next time Docker starts. Start it 
 
 The public address is `drop.datbl.com`, and the named Cloudflare Tunnel routes it to `http://signaling:5047`. Inside a container, `127.0.0.1` refers to that container. The server trusts forwarded HTTPS information from the tunnel container configured in `ReverseProxy__Address`.
 
-The app uses `https://drop.datbl.com/me` for sign-in verification and `wss://drop.datbl.com/signal` for room connections by default. When the server and tunnel are running, sign in on both devices and share the room code. If you set a development environment override, clear it or point it to the intended server. [Cloudflare TURN setup](docs/cloudflare-turn-setup.md)
+The app uses `https://drop.datbl.com/me` to verify sign-in, `wss://drop.datbl.com/signal` to connect rooms, and `https://drop.datbl.com/turn-credentials` to request TURN credentials. Once the server and tunnel are running, sign in on both devices and share the room code. [Cloudflare TURN setup](docs/cloudflare-turn-setup.md)
 
 ## Common tasks
 

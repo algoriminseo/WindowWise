@@ -57,6 +57,8 @@ internal static class Program
             "The direct attempt has a default STUN server");
         Check(view.FindName("DirectModeBox") is null && view.FindName("TurnModeBox") is null,
             "Room connections use one network configuration");
+        Check(view.FindName("ServerBox") is null && view.FindName("TurnApiBox") is null,
+            "Remote sharing has no controls for overriding authenticated service addresses");
         VerifyConnectionLoader(view);
         var turn = (TextBox)view.FindName("TurnBox");
         var username = (TextBox)view.FindName("TurnUsernameBox");
@@ -76,7 +78,6 @@ internal static class Program
         Check(automatic.IsChecked == true && ((StackPanel)view.FindName("AutoTurnFields")).Visibility == Visibility.Visible &&
             ((StackPanel)view.FindName("ManualTurnFields")).Visibility == Visibility.Collapsed,
             "Automatic TURN credentials are the default and hide manual credentials");
-        ((TextBox)view.FindName("TurnApiBox")).Text = "http://localhost:5047/turn-credentials";
         gather.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(status.Text.Contains("Sign in, then try again"), "Missing sign-in is explained before networking");
         automatic.IsChecked = false;
@@ -120,7 +121,6 @@ internal static class Program
             "Language switching preserves candidate diagnostics");
         Render(view, args.FirstOrDefault(), "remote-sharing-ko.png");
         automatic.IsChecked = true;
-        ((TextBox)view.FindName("TurnApiBox")).Text = "";
         VerifyProgressPanels(view);
         view.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Console.WriteLine("PASS: Remote sharing WPF language checks completed.");

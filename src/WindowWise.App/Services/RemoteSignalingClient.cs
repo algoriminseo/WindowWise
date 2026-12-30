@@ -1,6 +1,7 @@
 namespace WindowWise.Services;
 
 using System.Buffers;
+using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -10,7 +11,11 @@ using WindowWise.Models;
 /// </summary>
 public sealed class RemoteSignalingClient : IAsyncDisposable
 {
-
+    private static readonly HttpMessageInvoker HandshakeClient = new(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    });
     private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
     private readonly SemaphoreSlim _sendLock = new(1, 1);
 
@@ -56,7 +61,7 @@ public sealed class RemoteSignalingClient : IAsyncDisposable
 
         Uri connectUri = AppendDeviceId(signalingServerUri,_deviceId);
 
-        await _socket.ConnectAsync(connectUri, cancellationToken);
+        await _socket.ConnectAsync(connectUri, HandshakeClient, cancellationToken);
 
         _receiveCancellation = new CancellationTokenSource();
         var socket = _socket;
